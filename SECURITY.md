@@ -9,7 +9,7 @@ Security fixes are released for the latest `0.x` version of `@hivemagnus/hive-co
 Please **do not** report security vulnerabilities through public GitHub issues.
 
 Report them privately through
-[GitHub private vulnerability reporting](https://github.com/ChefTaco/HiveCommon/security/advisories/new).
+[GitHub private vulnerability reporting](https://github.com/HiveMagnus/HiveCommon/security/advisories/new).
 Please include:
 
 - the affected version or commit

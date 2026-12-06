@@ -169,22 +169,22 @@ permissions:
   contents: read
 jobs:
   verify:
-    uses: ChefTaco/HiveCommon/.github/workflows/reusable-node-verify.yml@<sha> # hive-devtools-v0.1.1
+    uses: HiveMagnus/HiveCommon/.github/workflows/reusable-node-verify.yml@<sha> # hive-devtools-v0.1.1
     with:
       verify-command: npm run verify
   privacy:
-    uses: ChefTaco/HiveCommon/.github/workflows/reusable-privacy.yml@<sha> # hive-devtools-v0.1.1
+    uses: HiveMagnus/HiveCommon/.github/workflows/reusable-privacy.yml@<sha> # hive-devtools-v0.1.1
     with:
       devtools-ref: <sha>
       forbid-dirs: output
     secrets:
       private-terms: ${{ secrets.PRIVATE_TERMS }}
   gitleaks:
-    uses: ChefTaco/HiveCommon/.github/workflows/reusable-gitleaks.yml@<sha> # hive-devtools-v0.1.1
+    uses: HiveMagnus/HiveCommon/.github/workflows/reusable-gitleaks.yml@<sha> # hive-devtools-v0.1.1
     with:
       devtools-ref: <sha>
   action-pins:
-    uses: ChefTaco/HiveCommon/.github/workflows/reusable-action-pins.yml@<sha> # hive-devtools-v0.1.1
+    uses: HiveMagnus/HiveCommon/.github/workflows/reusable-action-pins.yml@<sha> # hive-devtools-v0.1.1
     with:
       devtools-ref: <sha>
 ```
@@ -276,7 +276,7 @@ first version by hand and then hands publication to the workflow:
    ```
 
 3. On npmjs.com, open `@hivemagnus/hive-devtools` > **Settings** > **Trusted publishing**, choose
-   **GitHub Actions**, and enter organization or user `ChefTaco`, repository `HiveCommon`,
+   **GitHub Actions**, and enter organization `HiveMagnus`, repository `HiveCommon`,
    workflow filename `publish-devtools.yml` and environment `npm-publish`.
 4. On the same page, under **Publishing access**, choose **Require two-factor authentication and
    disallow tokens**.

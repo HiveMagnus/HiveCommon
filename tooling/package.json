@@ -14,12 +14,12 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ChefTaco/HiveCommon.git",
+    "url": "git+https://github.com/HiveMagnus/HiveCommon.git",
     "directory": "tooling"
   },
-  "homepage": "https://github.com/ChefTaco/HiveCommon/tree/main/tooling#readme",
+  "homepage": "https://github.com/HiveMagnus/HiveCommon/tree/main/tooling#readme",
   "bugs": {
-    "url": "https://github.com/ChefTaco/HiveCommon/issues"
+    "url": "https://github.com/HiveMagnus/HiveCommon/issues"
   },
   "type": "module",
   "bin": {

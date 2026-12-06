@@ -21,21 +21,21 @@ const RELEASE_TOOLING = ['.', 'npm', '--prefix', 'tooling/release', 'ci', '--ign
 
 export const CONSUMERS = {
   hivemem: {
-    repository: 'ChefTaco/HiveMem',
+    repository: 'HiveMagnus/HiveMem',
     install: 'ts-core',
     setup: [RELEASE_TOOLING],
     packages: ['ts-core'],
     steps: [['ts-core', 'npm', 'run', 'typecheck']],
   },
   hiveskills: {
-    repository: 'ChefTaco/HiveSkills',
+    repository: 'HiveMagnus/HiveSkills',
     install: '.',
     setup: [RELEASE_TOOLING],
     packages: ['.'],
     steps: [['.', 'npm', 'run', 'typecheck']],
   },
   emberpath: {
-    repository: 'ChefTaco/Emberpath',
+    repository: 'HiveMagnus/Emberpath',
     install: '.',
     setup: [RELEASE_TOOLING],
     packages: ['.'],
@@ -45,21 +45,21 @@ export const CONSUMERS = {
     ],
   },
   ardentstudio: {
-    repository: 'ChefTaco/ArdentStudio',
+    repository: 'HiveMagnus/ArdentStudio',
     install: '.',
     setup: [],
     packages: ['.'],
     steps: [['.', 'npm', 'run', 'typecheck'], ['.', 'npx', 'vitest', 'run', 'test/auth.test.ts']],
   },
   hivexui: {
-    repository: 'ChefTaco/HiveXUI',
+    repository: 'HiveMagnus/HiveXUI',
     install: '.',
     setup: [],
     packages: ['.'],
     steps: [['.', 'npm', 'run', 'typecheck']],
   },
   magnus: {
-    repository: 'ChefTaco/magnus',
+    repository: 'HiveMagnus/Magnus',
     install: '.',
     // The server and gateway import the built internal packages.
     setup: [

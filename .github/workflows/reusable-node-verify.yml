@@ -5,7 +5,7 @@ name: Reusable Node verify
 #
 #   jobs:
 #     verify:
-#       uses: ChefTaco/HiveCommon/.github/workflows/reusable-node-verify.yml@<sha> # hive-devtools-vX.Y.Z
+#       uses: HiveMagnus/HiveCommon/.github/workflows/reusable-node-verify.yml@<sha> # hive-devtools-vX.Y.Z
 #       with:
 #         verify-command: npm run verify
 #

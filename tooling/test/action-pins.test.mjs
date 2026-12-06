@@ -21,7 +21,7 @@ test('accepts commit SHAs, image digests and local references', () => {
     '      - uses: ./.github/actions/local',
     `      - { uses: owner/action@${sha} } # v1`,
     '  call:',
-    `    uses: ChefTaco/HiveCommon/.github/workflows/reusable-gitleaks.yml@${sha} # main`,
+    `    uses: HiveMagnus/HiveCommon/.github/workflows/reusable-gitleaks.yml@${sha} # main`,
     '  local:',
     '    uses: ./.github/workflows/reusable.yml',
     '      run: echo "the word uses: in a script is not a step"',
@@ -38,7 +38,7 @@ test('rejects tags, branches, short SHAs, unpinned images and unparsable uses li
     `      - uses: actions/checkout@${'A'.repeat(40)}`,
     '      - uses: docker://alpine:3.20',
     '      - uses: actions/checkout@v4 extra words',
-    '    uses: ChefTaco/HiveCommon/.github/workflows/x.yml@main',
+    '    uses: HiveMagnus/HiveCommon/.github/workflows/x.yml@main',
     `      - uses: "actions/checkout@${sha}`,
     '      - uses:',
   ].join('\n');
