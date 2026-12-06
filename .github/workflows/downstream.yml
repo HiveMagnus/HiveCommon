@@ -50,12 +50,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { consumer: hivemem, repository: ChefTaco/HiveMem }
-          - { consumer: hiveskills, repository: ChefTaco/HiveSkills }
-          - { consumer: emberpath, repository: ChefTaco/Emberpath }
-          - { consumer: ardentstudio, repository: ChefTaco/ArdentStudio }
-          - { consumer: hivexui, repository: ChefTaco/HiveXUI }
-          - { consumer: magnus, repository: ChefTaco/magnus }
+          - { consumer: hivemem, repository: HiveMagnus/HiveMem }
+          - { consumer: hiveskills, repository: HiveMagnus/HiveSkills }
+          - { consumer: emberpath, repository: HiveMagnus/Emberpath }
+          - { consumer: ardentstudio, repository: HiveMagnus/ArdentStudio }
+          - { consumer: hivexui, repository: HiveMagnus/HiveXUI }
+          - { consumer: magnus, repository: HiveMagnus/Magnus }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

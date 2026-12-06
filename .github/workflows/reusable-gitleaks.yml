@@ -6,7 +6,7 @@ name: Reusable Gitleaks
 #
 #   jobs:
 #     gitleaks:
-#       uses: ChefTaco/HiveCommon/.github/workflows/reusable-gitleaks.yml@<sha> # hive-devtools-vX.Y.Z
+#       uses: HiveMagnus/HiveCommon/.github/workflows/reusable-gitleaks.yml@<sha> # hive-devtools-vX.Y.Z
 #       with:
 #         devtools-ref: <the same sha>
 #
@@ -16,7 +16,7 @@ on:
   workflow_call:
     inputs:
       devtools-ref:
-        description: Full commit SHA of ChefTaco/HiveCommon whose tooling/ runs; use the SHA of the uses line
+        description: Full commit SHA of HiveMagnus/HiveCommon whose tooling/ runs; use the SHA of the uses line
         type: string
         required: true
       config:
@@ -59,7 +59,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: ChefTaco/HiveCommon
+          repository: HiveMagnus/HiveCommon
           ref: ${{ inputs.devtools-ref }}
           path: devtools
           sparse-checkout: tooling

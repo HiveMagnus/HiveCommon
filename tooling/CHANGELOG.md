@@ -51,6 +51,6 @@ First version.
 - `hive-check-publish-environment` (`--environment NAME`), `hive-publish-package`
   (`--name`, `--tag-prefix`) and the `./publish` export.
 
-[Unreleased]: https://github.com/ChefTaco/HiveCommon/compare/hive-devtools-v0.1.1...HEAD
-[0.1.1]: https://github.com/ChefTaco/HiveCommon/compare/hive-devtools-v0.1.0...hive-devtools-v0.1.1
-[0.1.0]: https://github.com/ChefTaco/HiveCommon/releases/tag/hive-devtools-v0.1.0
+[Unreleased]: https://github.com/HiveMagnus/HiveCommon/compare/hive-devtools-v0.1.1...HEAD
+[0.1.1]: https://github.com/HiveMagnus/HiveCommon/compare/hive-devtools-v0.1.0...hive-devtools-v0.1.1
+[0.1.0]: https://github.com/HiveMagnus/HiveCommon/releases/tag/hive-devtools-v0.1.0
