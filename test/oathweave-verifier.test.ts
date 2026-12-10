@@ -8,6 +8,7 @@ import {
   OathweaveError,
   OATHWEAVE_JWKS_MAX_BYTES,
   OATHWEAVE_JWKS_MAX_STALE_MS,
+  OATHWEAVE_MAX_AUDIENCES,
   OATHWEAVE_USERINFO_MAX_BYTES,
   parseBearerToken,
   type OathweaveFailureReason,
@@ -94,10 +95,46 @@ describe('configuration', () => {
     expect(() => createOathweaveVerifier({ issuer: ISSUER, audience: AUDIENCE })).toThrow(/jwksUrl is required/);
   });
 
+  it('accepts a list of audiences, each matched exactly', async () => {
+    const v = verifier({ audience: [AUDIENCE, 'hivemem@agents-1', AUDIENCE] });
+    expect(v.audience).toBe(AUDIENCE);
+    expect(v.audiences).toEqual([AUDIENCE, 'hivemem@agents-1']);
+    expect((await v.verify(await mint(keys, userClaims()))).subject).toBe('user-subject');
+    expect((await v.verify(await mint(keys, userClaims(), { aud: 'hivemem@agents-1' }))).subject).toBe('user-subject');
+    // Another server's audience, a prefix, and a token that names several audiences stay refused.
+    for (const aud of ['hivemem@agents-2', 'hivemem@agents-10', 'emberpath', [AUDIENCE, 'hivemem@agents-1'], [AUDIENCE], ['hivemem@agents-1', 'emberpath']]) {
+      expect(await reason(v.verify(await mint(keys, userClaims(), { aud }))), String(aud)).toBe('invalid_audience');
+    }
+    // A single string behaves as before: the new audience alone refuses the old one.
+    const converted = verifier({ audience: 'hivemem@agents-1' });
+    expect(converted.audiences).toEqual(['hivemem@agents-1']);
+    expect(await reason(converted.verify(await mint(keys, userClaims())))).toBe('invalid_audience');
+    expect((await converted.verify(await mint(keys, userClaims(), { aud: 'hivemem@agents-1' }))).subject).toBe('user-subject');
+  });
+
+  it('refuses an unusable audience list at startup and copies the list', async () => {
+    expect(() => verifier({ audience: [] })).toThrow(/audience is required/);
+    expect(() => verifier({ audience: [AUDIENCE, ''] })).toThrow(/audience is required/);
+    expect(() => verifier({ audience: [AUDIENCE, 7] as never })).toThrow(/audience is required/);
+    expect(() => verifier({ audience: undefined as never })).toThrow(/audience is required/);
+    expect(() => verifier({ audience: Array.from({ length: OATHWEAVE_MAX_AUDIENCES + 1 }, (_, index) => `a${index}`) })).toThrow(/at most 8/);
+    const list = [AUDIENCE];
+    const v = verifier({ audience: list });
+    list.push('emberpath');
+    expect(await reason(v.verify(await mint(keys, userClaims(), { aud: 'emberpath' })))).toBe('invalid_audience');
+  });
+
   it('exposes issuers and audience', () => {
     const v = verifier({ issuer: [ISSUER, 'https://other.example.test'] });
     expect(v.issuers).toEqual([ISSUER, 'https://other.example.test']);
     expect(v.audience).toBe(AUDIENCE);
+    expect(v.audiences).toEqual([AUDIENCE]);
+    // What is handed out is a frozen copy: changing it cannot widen what the verifier accepts.
+    expect(Object.isFrozen(v.audiences)).toBe(true);
+    expect(Object.isFrozen(v.issuers)).toBe(true);
+    expect(Object.isFrozen(v.nativeIssuers)).toBe(true);
+    expect(() => (v.audiences as string[]).push('other')).toThrow(TypeError);
+    expect(() => (v.issuers as string[]).push('https://evil.example.test')).toThrow(TypeError);
   });
 });
 

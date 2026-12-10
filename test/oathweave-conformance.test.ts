@@ -40,6 +40,25 @@ describe('shipped vectors', () => {
   });
 });
 
+describe('a verifier that accepts a list of audiences', () => {
+  it('passes every vector with the same outcomes and reasons', async () => {
+    const report = await runOathweaveConformance((token, context) => createOathweaveVerifier({
+      issuer: context.issuer, nativeIssuers: context.nativeIssuers, audience: [`${context.audience}@agents-1`, context.audience],
+      keys: context.jwks, now: () => context.nowMs, accept: 'any',
+    }).verify(token), { strictReasons: true });
+    expect(report.failed).toBe(0);
+    expect(report.results.find(result => result.name === 'wrong-audience')).toMatchObject({ passed: true, actual: 'reject' });
+  });
+
+  it('accepts nothing once the vectors\' audience is not in the list', async () => {
+    const report = await runOathweaveConformance((token, context) => createOathweaveVerifier({
+      issuer: context.issuer, nativeIssuers: context.nativeIssuers, audience: [`${context.audience}@agents-1`, `${context.audience}@agents-2`],
+      keys: context.jwks, now: () => context.nowMs, accept: 'any',
+    }).verify(token), { throwOnFailure: false });
+    expect(report.results.filter(result => result.actual === 'accept')).toEqual([]);
+  });
+});
+
 describe('the runner', () => {
   it('fails a verifier that accepts everything, with a readable message', async () => {
     await expect(runOathweaveConformance(async () => ({}))).rejects.toThrow(/alg-none: accepted a token that must be refused/);

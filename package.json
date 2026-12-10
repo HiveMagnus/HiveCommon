@@ -46,6 +46,10 @@
       "types": "./dist/context/index.d.ts",
       "default": "./dist/context/index.js"
     },
+    "./link": {
+      "types": "./dist/link/index.d.ts",
+      "default": "./dist/link/index.js"
+    },
     "./registry": {
       "types": "./dist/registry/index.d.ts",
       "default": "./dist/registry/index.js"
@@ -130,6 +134,7 @@
     "test:coverage": "vitest run --coverage",
     "lint": "eslint src test scripts tooling",
     "vectors:generate": "node scripts/generate-test-vectors.mjs",
+    "vectors:generate:link": "node scripts/generate-link-vectors.mjs",
     "pack:check": "node scripts/check-package.mjs",
     "scan:secrets": "bash scripts/scan-secrets.sh",
     "check:private": "bash scripts/check-private-data.sh",

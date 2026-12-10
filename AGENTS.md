@@ -29,7 +29,8 @@ notes, or real user data, in code, tests, fixtures, docs, or commit messages:
   stable `reason`; 401 for bad credentials, 403 for known callers without access, 503 when the
   identity provider cannot be reached. Never turn a 503 into an accept.
 - **RS256 only, exact issuer and audience, at most fifteen minutes.** Do not add algorithms,
-  audience arrays or longer lifetimes as defaults; options exist for the lifetime only.
+  audience arrays or longer lifetimes as defaults; options exist for the lifetime, and for a
+  short list of audiences during a conversion (a token's own `aud` array is always refused).
 - **The conformance vectors are a contract.** Products run `test-vectors/oathweave/vectors.json`
   in their own tests. Add vectors freely; change an expected outcome only with a changelog entry
   that says why, and regenerate (`npm run vectors:generate`) only on purpose.
@@ -50,11 +51,12 @@ notes, or real user data, in code, tests, fixtures, docs, or commit messages:
 
 | Path | What it holds |
 | --- | --- |
-| `src/<subpath>/index.ts` | One directory per export: `oathweave`, `errors`, `health`, `context`, `registry`, `log`, `events`, `contracts`, `fetch`, `feed`, `execution`, `retry`, `artifact`, `sse`, `audit`, `rate-limit`, `secrets`, `hono`, `node-http` |
+| `src/<subpath>/index.ts` | One directory per export: `oathweave`, `errors`, `health`, `context`, `registry`, `link`, `log`, `events`, `contracts`, `fetch`, `feed`, `execution`, `retry`, `artifact`, `sse`, `audit`, `rate-limit`, `secrets`, `hono`, `node-http` |
 | `src/oathweave/conformance.ts` | The `./oathweave/conformance` export (vector runner) |
 | `src/internal/` | Shared code that is not exported (bounded body reader, cursors and the feed query) |
 | `test/` | Vitest suites, one per module, plus `fixtures/` |
 | `test-vectors/oathweave/` | Published conformance vectors and JWKS (`npm run vectors:generate`) |
+| `test-vectors/link/` | Published link vectors (`npm run vectors:generate:link`) |
 | `scripts/` | Package check, privacy and secret scans, Gitleaks wrapper, publish helpers |
 | `tooling/` | The separate dev-tooling package `@hivemagnus/hive-devtools` (own package.json, tests, README and CHANGELOG) |
 | `.github/workflows/reusable-*.yml` | Reusable workflows (`workflow_call`) for the suite repositories; documented in `tooling/README.md` |

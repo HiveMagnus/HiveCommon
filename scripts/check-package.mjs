@@ -22,6 +22,7 @@ try {
   const allowed = [
     /^dist\/[A-Za-z0-9/._-]+\.(?:js|d\.ts)$/,
     /^test-vectors\/oathweave\/(?:vectors|jwks)\.json$/,
+    /^test-vectors\/link\/vectors\.json$/,
     /^test-vectors\/README\.md$/,
     /^README\.md$/, /^LICENSE$/, /^NOTICE$/, /^CHANGELOG\.md$/, /^package\.json$/,
   ];
@@ -29,7 +30,8 @@ try {
   if (unexpected.length) throw new Error(`Unexpected packed files: ${unexpected.join(', ')}`);
   const source = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
   const subpaths = Object.keys(source.exports).filter(key => !key.includes('*') && key !== './package.json');
-  const required = ['README.md', 'LICENSE', 'NOTICE', 'CHANGELOG.md', 'test-vectors/oathweave/vectors.json', 'test-vectors/oathweave/jwks.json'];
+  const required = ['README.md', 'LICENSE', 'NOTICE', 'CHANGELOG.md', 'test-vectors/oathweave/vectors.json', 'test-vectors/oathweave/jwks.json',
+    'test-vectors/link/vectors.json'];
   for (const subpath of subpaths) {
     const entry = source.exports[subpath];
     required.push(entry.default.slice(2), entry.types.slice(2));

@@ -4,7 +4,7 @@
  */
 import { request as httpsRequest } from 'node:https';
 import { Readable } from 'node:stream';
-import { isProductId } from '../contracts/index.js';
+import { isProductId, isServerId, type InstallationKind } from '../contracts/index.js';
 import { HiveError, parseHiveError } from '../errors/index.js';
 import { DEFAULT_MAX_RESPONSE_BYTES, isBoundedFetchError, parseJsonBytes, readBodyBounded } from '../fetch/index.js';
 import { isLoopbackHost } from '../oathweave/endpoint.js';
@@ -15,6 +15,8 @@ import { isLoopbackHost } from '../oathweave/endpoint.js';
 export interface RegistryInstallation {
   readonly schema: 1;
   readonly id: string;
+  /** `ops` or `agents` from suite v4 on. Absent on a v3 installation. */
+  readonly kind?: InstallationKind;
   /** IDs of installed products visible at this access level. */
   readonly products: readonly string[];
   // credential
@@ -195,7 +197,8 @@ export interface EndpointLookup {
   readonly prefer?: 'internal' | 'native';
 }
 
-export interface RegistryClient {
+/** The reads that exist once per installation: the registry's own, or one Agent server's record. */
+export interface RegistryScope {
   installation(): Promise<RegistryInstallation>;
   /** The catalog, optionally filtered by `installed`. */
   products(filter?: { readonly installed?: boolean }): Promise<RegistryProduct[]>;
@@ -206,7 +209,17 @@ export interface RegistryClient {
   connection(id: string): Promise<RegistryConnection | undefined>;
   /** Resolve where to call a product, with its configured TLS trust. Undefined when it has no such endpoint. */
   endpoint(id: string, lookup?: EndpointLookup): Promise<ProductEndpoint | undefined>;
+}
+
+export interface RegistryClient extends RegistryScope {
   ready(): Promise<{ readonly status: string; readonly readOnly: boolean }>;
+  /**
+   * The same reads for one Agent server's record in the tenant's registry (suite v4):
+   * `/v1/agent-servers/{id}/installation`, `/products`, and so on. Throws an
+   * `invalid_server_id` HiveError (400) for an ID that is not a server ID. A registry older than
+   * v4 answers these routes with 404.
+   */
+  agentServer(id: string): RegistryScope;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -294,9 +307,9 @@ export function createRegistryClient(options: RegistryClientOptions): RegistryCl
     }
   }
 
-  const productPath = (id: string): string => {
+  const productPath = (root: string, id: string): string => {
     if (!isProductId(id)) throw new HiveError('invalid_product_id', 'Product IDs are lowercase letters, digits and dashes', { status: 400 });
-    return `/v1/products/${id}`;
+    return `${root}/products/${id}`;
   };
 
   const trustFor = (id: string): ProductTrust => {
@@ -304,49 +317,59 @@ export function createRegistryClient(options: RegistryClientOptions): RegistryCl
     return trust ?? {};
   };
 
-  const client: RegistryClient = {
-    async installation() {
-      const body = await get('/v1/installation');
-      if (!isRecord(body) || body['schema'] !== 1 || typeof body['id'] !== 'string' || !isStringArray(body['products'])) throw invalid('installation');
-      return body as unknown as RegistryInstallation;
-    },
-    async products(filter = {}) {
-      const query = filter.installed === undefined ? '' : `?installed=${filter.installed}`;
-      const body = await get(`/v1/products${query}`);
-      if (!isRecord(body) || body['schema'] !== 1 || !Array.isArray(body['products'])) throw invalid('product list');
-      return body['products'].map(checkProduct);
-    },
-    installedProducts: () => client.products({ installed: true }),
-    async product(id) {
-      const body = await get(productPath(id), true);
-      return body === undefined ? undefined : checkProduct(body);
-    },
-    async connection(id) {
-      const body = await get(`${productPath(id)}/connection`, true);
-      return body === undefined ? undefined : checkConnection(body);
-    },
-    async endpoint(id, lookup = {}) {
-      const connection = await client.connection(id);
-      if (!connection) return undefined;
-      const sources: Array<[boolean, Readonly<Record<string, string>>]> = [
-        [true, connection.internalEndpoints ?? {}],
-        [false, connection.nativeApis],
-      ];
-      if (lookup.prefer === 'native') sources.reverse();
-      for (const [internal, endpoints] of sources) {
-        const names = Object.keys(endpoints);
-        const name = lookup.name ?? (names.length === 1 ? names[0] : names.includes(id) ? id : undefined);
-        // Own properties only: a name such as `constructor` must not resolve to a prototype member.
-        const url = name !== undefined && Object.hasOwn(endpoints, name) ? endpoints[name] : undefined;
-        if (name !== undefined && url !== undefined) return { productId: id, name, url, internal, trust: trustFor(id) };
-      }
-      return undefined;
-    },
-    async ready() {
+  /** The per-installation reads under `root`: `/v1`, or `/v1/agent-servers/{id}`. */
+  function scope(root: string): RegistryScope {
+    const client: RegistryScope = {
+      async installation() {
+        const body = await get(`${root}/installation`);
+        if (!isRecord(body) || body['schema'] !== 1 || typeof body['id'] !== 'string' || !isStringArray(body['products'])) throw invalid('installation');
+        return body as unknown as RegistryInstallation;
+      },
+      async products(filter = {}) {
+        const query = filter.installed === undefined ? '' : `?installed=${filter.installed}`;
+        const body = await get(`${root}/products${query}`);
+        if (!isRecord(body) || body['schema'] !== 1 || !Array.isArray(body['products'])) throw invalid('product list');
+        return body['products'].map(checkProduct);
+      },
+      installedProducts: () => client.products({ installed: true }),
+      async product(id) {
+        const body = await get(productPath(root, id), true);
+        return body === undefined ? undefined : checkProduct(body);
+      },
+      async connection(id) {
+        const body = await get(`${productPath(root, id)}/connection`, true);
+        return body === undefined ? undefined : checkConnection(body);
+      },
+      async endpoint(id, lookup = {}) {
+        const connection = await client.connection(id);
+        if (!connection) return undefined;
+        const sources: Array<[boolean, Readonly<Record<string, string>>]> = [
+          [true, connection.internalEndpoints ?? {}],
+          [false, connection.nativeApis],
+        ];
+        if (lookup.prefer === 'native') sources.reverse();
+        for (const [internal, endpoints] of sources) {
+          const names = Object.keys(endpoints);
+          const name = lookup.name ?? (names.length === 1 ? names[0] : names.includes(id) ? id : undefined);
+          // Own properties only: a name such as `constructor` must not resolve to a prototype member.
+          const url = name !== undefined && Object.hasOwn(endpoints, name) ? endpoints[name] : undefined;
+          if (name !== undefined && url !== undefined) return { productId: id, name, url, internal, trust: trustFor(id) };
+        }
+        return undefined;
+      },
+    };
+    return client;
+  }
+
+  return Object.assign(scope('/v1'), {
+    async ready(): Promise<{ readonly status: string; readonly readOnly: boolean }> {
       const body = await get('/health/ready');
       if (!isRecord(body) || typeof body['status'] !== 'string') throw invalid('readiness');
       return { status: body['status'], readOnly: body['readOnly'] === true };
     },
-  };
-  return client;
+    agentServer(id: string): RegistryScope {
+      if (!isServerId(id)) throw new HiveError('invalid_server_id', 'Server IDs are installation IDs without "--"', { status: 400 });
+      return scope(`/v1/agent-servers/${id}`);
+    },
+  });
 }
