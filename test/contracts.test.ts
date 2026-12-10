@@ -1,10 +1,38 @@
 import { describe, expect, it } from 'vitest';
 import {
-  formatAgentRef, HIVE_HEADERS, isAgentRef, isHiveEvent, isIdentifier, isPage, isProductId, isRfc3339Utc, isSameOriginPath,
+  formatAgentRef, formatLinkAudience, HIVE_HEADERS, INSTALLATION_KINDS, isInstallationId, isServerId, LINK_HEADERS, LINK_JOIN_TOKEN_PREFIX,
+  LINK_MAX_SKEW_MS, LINK_NONCE_TTL_MS, LINK_PROOF_PROTOCOL, LINK_PROOF_PURPOSES, LINK_PROTOCOL_VERSION, LINK_REQUEST_PROTOCOL, parseLinkAudience, isAgentRef, isHiveEvent, isIdentifier, isPage, isProductId, isRfc3339Utc, isSameOriginPath,
   parseAgentRef, validateAgentIdentity, validateHiveEvent, validateHiveEventPage,
 } from '../src/contracts/index.js';
 import { EVENT } from './fixtures/event.js';
 
+
+describe('link protocol constants', () => {
+  it('are stable wire values', () => {
+    expect(LINK_PROTOCOL_VERSION).toBe(1);
+    expect(LINK_PROOF_PROTOCOL).toBe('hive.link-proof.v1');
+    expect(LINK_REQUEST_PROTOCOL).toBe('hive.link-request.v1');
+    expect(LINK_JOIN_TOKEN_PREFIX).toBe('hjt_');
+    expect(LINK_PROOF_PURPOSES).toEqual(['join', 'rotate']);
+    expect(LINK_HEADERS).toEqual({
+      serverId: 'x-hive-link-server', keyId: 'x-hive-link-key-id', timestamp: 'x-hive-link-timestamp', nonce: 'x-hive-link-nonce',
+      signature: 'x-hive-link-signature',
+    });
+    expect(LINK_NONCE_TTL_MS).toBe(2 * LINK_MAX_SKEW_MS);
+    expect(INSTALLATION_KINDS).toEqual(['ops', 'agents']);
+  });
+
+  it('tell installation IDs, server IDs and per-server audiences apart', () => {
+    expect(isInstallationId('home')).toBe(true);
+    expect(isInstallationId('home--lab')).toBe(true);
+    expect(isServerId('home')).toBe(true);
+    expect(isServerId('home--lab')).toBe(false);
+    expect(isServerId('Home')).toBe(false);
+    expect(formatLinkAudience('hivemem', 'home')).toBe('hivemem@home');
+    expect(parseLinkAudience('hivemem@home')).toEqual({ product: 'hivemem', serverId: 'home' });
+    expect(parseLinkAudience('hivemem')).toBeUndefined();
+  });
+});
 
 describe('identifiers', () => {
   it('validates identifier segments, agent refs and product IDs', () => {

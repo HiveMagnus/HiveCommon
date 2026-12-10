@@ -128,6 +128,55 @@ describe('reads', () => {
   });
 });
 
+describe('agent server scope', () => {
+  const ROOT = `${BASE}/v1/agent-servers/agents-1`;
+
+  it('reads one Agent server\'s record under /v1/agent-servers/{id}', async () => {
+    const { registry, stub } = client({
+      [`${ROOT}/installation`]: () => Response.json({ schema: 1, id: 'agents-1', kind: 'agents', products: ['emberpath'] }),
+      [`${ROOT}/products`]: () => Response.json({ schema: 1, products: [product] }),
+      [`${ROOT}/products?installed=true`]: () => Response.json({ schema: 1, products: [product] }),
+      [`${ROOT}/products/emberpath`]: () => Response.json(product),
+      [`${ROOT}/products/emberpath/connection`]: () => Response.json(connection),
+    }, { token: 'fixture-registry-token', trust: { emberpath: { ca: 'PEM' } } });
+    const server = registry.agentServer('agents-1');
+    const installation = await server.installation();
+    expect(installation).toEqual({ schema: 1, id: 'agents-1', kind: 'agents', products: ['emberpath'] });
+    expect(installation.kind).toBe('agents');
+    expect(await server.products()).toEqual([product]);
+    expect(await server.installedProducts()).toEqual([product]);
+    expect(await server.product('emberpath')).toEqual(product);
+    expect(await server.product('missing')).toBeUndefined();
+    expect(await server.connection('emberpath')).toEqual(connection);
+    expect(await server.endpoint('emberpath')).toMatchObject({ url: 'https://emberpath.internal.example.com:8443', internal: true, trust: { ca: 'PEM' } });
+    expect(stub.calls.map(call => call.url)).toEqual([
+      `${ROOT}/installation`, `${ROOT}/products`, `${ROOT}/products?installed=true`, `${ROOT}/products/emberpath`, `${ROOT}/products/missing`,
+      `${ROOT}/products/emberpath/connection`, `${ROOT}/products/emberpath/connection`,
+    ]);
+    expect(stub.calls.every(call => (call.init?.headers as Record<string, string>)['authorization'] === 'Bearer fixture-registry-token')).toBe(true);
+    await expect(server.product('../etc')).rejects.toMatchObject({ code: 'invalid_product_id', status: 400 });
+  });
+
+  it('refuses an ID that is not a server ID before any request', () => {
+    const { registry, stub } = client({});
+    for (const id of ['agents--1', '../installation', 'Agents', '', 'a/b']) {
+      expect(() => registry.agentServer(id), id).toThrow(expect.objectContaining({ code: 'invalid_server_id', status: 400 }));
+    }
+    expect(stub.calls).toHaveLength(0);
+  });
+
+  it('leaves the registry\'s own reads where they were, and shows a pre-v4 registry as an error status', async () => {
+    const { registry, stub } = client({ [`${BASE}/v1/installation`]: () => Response.json({ schema: 1, id: 'home', products: [] }) });
+    const own = await registry.installation();
+    expect(own.kind).toBeUndefined();
+    expect(stub.calls[0]?.url).toBe(`${BASE}/v1/installation`);
+    await expect(registry.agentServer('agents-1').installation()).rejects.toMatchObject({ status: 404 });
+    // A scope has the per-installation reads only.
+    expect(registry.agentServer('agents-1')).not.toHaveProperty('ready');
+    expect(registry.agentServer('agents-1')).not.toHaveProperty('agentServer');
+  });
+});
+
 describe('endpoints and trust', () => {
   const routes = { [`${BASE}/v1/products/emberpath/connection`]: () => Response.json(connection) };
   const ca = '-----BEGIN CERTIFICATE-----\nfixture\n-----END CERTIFICATE-----';

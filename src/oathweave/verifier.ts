@@ -48,6 +48,8 @@ export const OATHWEAVE_USERINFO_MAX_BYTES = 65_536;
 export const OATHWEAVE_DEFAULT_CLOCK_TOLERANCE_SEC = 30;
 /** Longest accepted compact token. Real Oathweave tokens are well under 4 KiB. */
 export const OATHWEAVE_MAX_TOKEN_LENGTH = 16_384;
+/** The most audiences one verifier accepts. */
+export const OATHWEAVE_MAX_AUDIENCES = 8;
 
 export interface OathweaveVerifierOptions extends EndpointOptions, JwksRefreshOptions {
   /**
@@ -70,8 +72,13 @@ export interface OathweaveVerifierOptions extends EndpointOptions, JwksRefreshOp
    * come from browser clients, which Oathweave always signs with the https issuer.
    */
   readonly nativeIssuerAccept?: AcceptPrincipal;
-  /** This service's resource audience, for example `hivemem`. Matched exactly. */
-  readonly audience: string;
+  /**
+   * This service's resource audience, for example `hivemem`. Matched exactly. A list (at most
+   * `OATHWEAVE_MAX_AUDIENCES`) accepts a token whose single audience is exactly one of its
+   * entries, for a product that accepts an old and a new audience while it is converted
+   * (`['hivemem', 'hivemem@agents-1']`); keep it to one audience otherwise.
+   */
+  readonly audience: string | readonly string[];
   /** The issuer's JWKS endpoint. Required unless `keys` is given. */
   readonly jwksUrl?: string;
   /**
@@ -126,7 +133,10 @@ export interface OathweaveVerifier {
   readonly issuers: readonly string[];
   /** The accepted native issuer identifiers; empty unless configured. */
   readonly nativeIssuers: readonly string[];
+  /** The accepted audience; the first one when several were configured. */
   readonly audience: string;
+  /** Every accepted audience. */
+  readonly audiences: readonly string[];
   verify(token: string, options?: VerifyOptions): Promise<OathweavePrincipal>;
   verifyUser(token: string): Promise<OathweaveUserPrincipal>;
   verifyService(token: string): Promise<OathweaveServicePrincipal>;
@@ -339,7 +349,11 @@ export function createOathweaveVerifier(options: OathweaveVerifierOptions): Oath
   }
   if (options.jwksUrl !== undefined) assertOathweaveEndpoint(options.jwksUrl, 'jwksUrl', options);
   if (options.userinfoUrl !== undefined) assertOathweaveEndpoint(options.userinfoUrl, 'userinfoUrl', options);
-  if (typeof options.audience !== 'string' || !options.audience) throw new TypeError('Oathweave audience is required');
+  // Copied once: changing the options (or the list) later must not change what this verifier accepts.
+  const audiences: string[] = typeof options.audience === 'string' ? [options.audience] : Array.isArray(options.audience) ? [...new Set(options.audience as readonly string[])] : [];
+  if (!audiences.length || audiences.some(item => typeof item !== 'string' || !item)) throw new TypeError('Oathweave audience is required');
+  if (audiences.length > OATHWEAVE_MAX_AUDIENCES) throw new TypeError(`Oathweave audience lists at most ${OATHWEAVE_MAX_AUDIENCES} audiences`);
+  const audience = audiences[0] as string;
   const clockTolerance = options.clockToleranceSec ?? OATHWEAVE_DEFAULT_CLOCK_TOLERANCE_SEC;
   const lifetimes = lifetimeLimits(options.maxLifetimeSec);
   if (!(clockTolerance >= 0 && clockTolerance <= 300)) throw new TypeError('clockToleranceSec must be 0-300');
@@ -353,7 +367,7 @@ export function createOathweaveVerifier(options: OathweaveVerifierOptions): Oath
   const timeoutMs = options.requestTimeoutMs ?? OATHWEAVE_REQUEST_TIMEOUT_MS;
   if (!(Number.isFinite(timeoutMs) && timeoutMs > 0)) throw new TypeError('requestTimeoutMs must be a positive number');
   // Read once: changing the options object later must not change what this verifier accepts.
-  const { audience, userinfoUrl } = options;
+  const { userinfoUrl } = options;
   const request: typeof fetch = options.fetch ?? ((input, init) => fetch(input, init));
   const now = options.now ?? (() => Date.now());
   const keys = keySource(options, request, timeoutMs);
@@ -430,7 +444,7 @@ export function createOathweaveVerifier(options: OathweaveVerifierOptions): Oath
         algorithms: ['RS256'],
         crit: accessTokenCriticalHeaders,
         issuer: acceptedIssuers,
-        audience,
+        audience: audiences,
         requiredClaims: ['sub', 'iat', 'exp', 'jti'],
         // The per-kind limit is checked on `exp - iat` below, which also bounds the age.
         maxTokenAge: Math.max(lifetimes.user, lifetimes.service),
@@ -441,7 +455,9 @@ export function createOathweaveVerifier(options: OathweaveVerifierOptions): Oath
       throw mapVerifyError(error);
     }
     // jose accepts an audience array that contains ours; Oathweave issues exactly one audience.
-    if (verified.payload.aud !== audience) throw new OathweaveError('invalid_audience');
+    // The token's one audience must be exactly one of the configured ones.
+    const tokenAudience = verified.payload.aud;
+    if (typeof tokenAudience !== 'string' || !audiences.includes(tokenAudience)) throw new OathweaveError('invalid_audience');
 
     const payload = expandAccessTokenGrants(verified.payload, verified.protectedHeader);
     const principal = principalFromClaims(payload, {
@@ -465,6 +481,7 @@ export function createOathweaveVerifier(options: OathweaveVerifierOptions): Oath
     issuers,
     nativeIssuers,
     audience,
+    audiences,
     verify,
     verifyUser: token => verify(token, { accept: 'user' }) as Promise<OathweaveUserPrincipal>,
     verifyService: token => verify(token, { accept: 'service' }) as Promise<OathweaveServicePrincipal>,

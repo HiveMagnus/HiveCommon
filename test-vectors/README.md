@@ -1,4 +1,6 @@
-# Oathweave conformance vectors
+# Test vectors
+
+## Oathweave conformance vectors
 
 `oathweave/vectors.json` holds a test JWKS and pre-signed Oathweave access tokens with the
 outcome every suite verifier must produce. `oathweave/jwks.json` is the same JWKS on its own.
@@ -31,3 +33,24 @@ Configure the verifier under test with `nativeIssuers` from the file (the runner
 `ctx.nativeIssuers`). Run them with `runOathweaveConformance()` from `@hivemagnus/hive-common/oathweave/conformance`.
 Regenerate with `npm run vectors:generate` in the HiveCommon repository; that replaces every
 token and key, so it is a changelog-worthy change.
+
+## Link vectors
+
+`link/vectors.json` holds signed proofs and signed requests of the suite v4 link between an Agent
+server and the Ops server, with the outcome every implementation must produce. Everything is
+synthetic: the hosts are `example.test` names, the join token's CA fingerprint and secret are
+hashes of fixed text, and the Ed25519 signing keys were discarded after generation. Evaluate the
+proofs and requests at the fixed time in `now` (`2026-01-01T00:00:00Z`): they are accepted only
+within 60 seconds of the clock.
+
+| Section | What it holds |
+| --- | --- |
+| `proofs` | `input` for `verifyLinkProof()`, the signed text in `payload`, and `expect` (`{ ok: true, keyId }` or `{ ok: false, reason }`) |
+| `requests` | `input` for `verifyLinkRequest()` (its `headers` are the five `x-hive-link-*` headers), the signed text in `canonical`, and `expect` |
+| `joinTokens` | Tokens (`value`) with `expect.ok`, and for a valid one its `origin`, `caSha256` and (first vector) `sha256` |
+| `serverIds` | `valid` and `invalid` server IDs |
+| `audiences` | `<product>@<serverId>` values with their parts, or `null` parts for a value that is not one |
+
+Where a vector's `expect` is a refusal, `payload` or `canonical` is what was really signed and
+`input` is what the verifier is shown. Regenerate with `npm run vectors:generate:link`; that
+replaces every key and signature, so it is a changelog-worthy change.

@@ -6,6 +6,32 @@ All notable changes to `@hivemagnus/hive-common` are recorded here. The format f
 
 ## [Unreleased]
 
+### Added
+
+- `/link` (new export): the shared code for the suite v4 link between an Agent server and the
+  Ops server. `signLinkProof()` / `verifyLinkProof()` (Ed25519 proof of possession, bound to a
+  join token or a server ID), `signLinkRequest()` / `verifyLinkRequest()` with
+  `readLinkRequestHeaders()` and `LinkNonceCache` for signed self-service requests, the `hjt_`
+  join token (`createLinkJoinToken()`, `parseLinkJoinToken()`, `linkJoinTokenSha256()`),
+  validators for the join request and the link document, key helpers, and
+  `createInstallationDirectory()`, a client for the identity service's `GET /installations`.
+- `/oathweave`: the verifier's `audience` may be a list of at most 8
+  (`OATHWEAVE_MAX_AUDIENCES`), for a product that accepts an old and a new audience while it is
+  converted. A token is accepted when its one audience is exactly one of them; a token whose
+  `aud` is an array stays refused. `verifier.audiences` lists them. A single string behaves as
+  before, so no caller changes.
+- `/registry`: `registry.agentServer(id)` scopes the per-installation reads to
+  `/v1/agent-servers/{id}/…` (type `RegistryScope`), and `RegistryInstallation` has an optional
+  `kind` (`ops` or `agents`).
+- `/contracts`: the link protocol constants (`LINK_PROTOCOL_VERSION`, `LINK_PROOF_PROTOCOL`,
+  `LINK_REQUEST_PROTOCOL`, `LINK_JOIN_TOKEN_PREFIX`, `LINK_PROOF_PURPOSES`, `LINK_HEADERS`,
+  `LINK_MAX_SKEW_MS`, `LINK_NONCE_TTL_MS`, `INSTALLATION_KINDS`), `INSTALLATION_ID_PATTERN`,
+  `SERVER_ID_PATTERN`, `isInstallationId()`, `isServerId()`, `formatLinkAudience()` and
+  `parseLinkAudience()`.
+- Link vectors in `test-vectors/link/vectors.json` (`npm run vectors:generate:link`): signed
+  proofs and requests with their expected outcome, join tokens, server IDs and audiences. The
+  Oathweave conformance vectors are unchanged.
+
 ## [0.12.2] - 2026-12-04
 
 ### Added

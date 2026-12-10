@@ -417,3 +417,65 @@ export function validateHiveEventPage(value: unknown, options: HiveEventValidati
   });
   return issues.length ? { ok: false, issues } : { ok: true, value: { data, nextCursor: value.nextCursor } };
 }
+
+// ---------------------------------------------------------------------------------------
+// Link between an Agent server and the Ops server (suite v4)
+
+/** The link protocol version a link document and a join request name. */
+export const LINK_PROTOCOL_VERSION = 1;
+/** First line of the text a join or rotation proof signs. */
+export const LINK_PROOF_PROTOCOL = 'hive.link-proof.v1';
+/** First line of the text a signed link request signs. */
+export const LINK_REQUEST_PROTOCOL = 'hive.link-request.v1';
+/** Every join token starts with this. */
+export const LINK_JOIN_TOKEN_PREFIX = 'hjt_';
+/** What a proof may ask for: bind a first key with a join token, or replace the server's key. */
+export const LINK_PROOF_PURPOSES = ['join', 'rotate'] as const;
+export type LinkProofPurpose = (typeof LINK_PROOF_PURPOSES)[number];
+/** Headers of a signed link request. Lowercase, as HTTP/2 and fetch normalise them. */
+export const LINK_HEADERS = {
+  serverId: 'x-hive-link-server',
+  keyId: 'x-hive-link-key-id',
+  timestamp: 'x-hive-link-timestamp',
+  nonce: 'x-hive-link-nonce',
+  signature: 'x-hive-link-signature',
+} as const;
+/** A proof or signed request is accepted only this close to the verifier's clock. */
+export const LINK_MAX_SKEW_MS = 60_000;
+/** A nonce is remembered this long: twice the skew, so a replay inside the window is always seen. */
+export const LINK_NONCE_TTL_MS = 120_000;
+
+/** The two installation kinds of suite v4. An installation without a kind is a v3 installation. */
+export const INSTALLATION_KINDS = ['ops', 'agents'] as const;
+export type InstallationKind = (typeof INSTALLATION_KINDS)[number];
+
+/** An installation ID as the Hive Registry and the installation file accept it. */
+export const INSTALLATION_ID_PATTERN = /^[a-z][a-z0-9-]{0,47}$/;
+/**
+ * A server ID: an installation ID without `--`, which separates a server ID from the rest of a
+ * derived name (for example the client `hivexui-agents--<serverId>`).
+ */
+export const SERVER_ID_PATTERN = /^(?!.*--)[a-z][a-z0-9-]{0,47}$/;
+
+export function isInstallationId(value: unknown): value is string {
+  return typeof value === 'string' && INSTALLATION_ID_PATTERN.test(value);
+}
+
+export function isServerId(value: unknown): value is string {
+  return typeof value === 'string' && SERVER_ID_PATTERN.test(value);
+}
+
+/** The audience of one product on one server: `<product>@<serverId>`. Throws a TypeError on a bad part. */
+export function formatLinkAudience(product: string, serverId: string): string {
+  if (!isProductId(product) || !isServerId(serverId)) throw new TypeError('A link audience needs a product ID and a server ID');
+  return `${product}@${serverId}`;
+}
+
+/** The parts of a `<product>@<serverId>` audience, or undefined for anything else (a v3 audience such as `hivemem`). */
+export function parseLinkAudience(value: unknown): { readonly product: string; readonly serverId: string } | undefined {
+  if (typeof value !== 'string') return undefined;
+  const at = value.indexOf('@');
+  const product = value.slice(0, Math.max(at, 0));
+  const serverId = value.slice(at + 1);
+  return at > 0 && isProductId(product) && isServerId(serverId) ? { product, serverId } : undefined;
+}

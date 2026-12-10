@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createServiceTokenProvider, isServiceTokenError, ServiceTokenError } from '../src/oathweave/index.js';
+import { formatLinkAudience } from '../src/contracts/index.js';
 import { HiveError, toErrorResponse } from '../src/errors/index.js';
 import { b64 } from './helpers.js';
 
@@ -245,6 +246,19 @@ describe('createServiceTokenProvider', () => {
     expect(await opaque.provider.token()).toBe('opaque-token');
     const unchecked = harness([() => json({ access_token: jwt({ aud: 'hiveskills' }) })], { audience: 'hivemem', verifyAudience: false });
     await expect(unchecked.provider.token()).resolves.toBeTypeOf('string');
+  });
+
+  it('requests and checks a per-server audience', async () => {
+    const audience = formatLinkAudience('hivemem', 'agents-1');
+    const token = jwt({ aud: audience });
+    const { provider, calls } = harness([() => json({ access_token: token })], { audience });
+    expect(await provider.token()).toBe(token);
+    expect(new URLSearchParams(calls[0]?.init.body as string).get('audience')).toBe('hivemem@agents-1');
+    // The same product on another server, or its v3 audience, is not the audience asked for.
+    for (const aud of ['hivemem@agents-2', 'hivemem', 'hivemem@agents-10']) {
+      const wrong = harness([() => json({ access_token: jwt({ aud }) })], { audience });
+      expect((await failure(wrong.provider.token())).reason, aud).toBe('audience_mismatch');
+    }
   });
 
   it('ignores tokens that only look like JWTs', async () => {

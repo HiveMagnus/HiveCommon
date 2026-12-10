@@ -21,6 +21,7 @@ npm install @hivemagnus/hive-common
 | [`/health`](#health) | `/health/live` and `/health/ready` with dependency checks | Node |
 | [`/context`](#context) | Request IDs, `traceparent`, idempotency keys, async request context | Node |
 | [`/registry`](#registry) | Typed Hive Registry client | Node |
+| [`/link`](#link) | The suite v4 link between an Agent server and the Ops server: join proof, signed requests, join token, link document, installation directory | Node |
 | [`/log`](#log) | Structured JSON logger and `redact()` | Node |
 | [`/events`](#events) | HiveEvent feed helpers and the ChatterMost notifier | Node |
 | [`/feed`](#feed) | HiveEvent feed consumer | Node, browser |
@@ -109,7 +110,7 @@ const link = requireIdentityLink(links, principal); // 403 not_linked unless exa
 What it checks, in order: a compact JWT of at most 16 KiB; header `alg` is `RS256` (so `none` and
 HMAC key confusion never reach a key); signature against the JWKS (cached for 10 minutes and
 refetched, at most every 30 s, when a token names an unknown `kid`); `iss` is one of the issuers;
-`aud` is exactly the audience; `sub`, `iat`, `exp`, `jti` present; `exp`, `nbf` and `iat` within
+`aud` is exactly the audience (see below for a list); `sub`, `iat`, `exp`, `jti` present; `exp`, `nbf` and `iat` within
 30 s of clock tolerance; `exp - iat` and token age at most 900 s (`maxLifetimeSec`, one number or
 `{ user, service }`); then the principal rules:
 
@@ -182,6 +183,22 @@ createOathweaveVerifier({
   onJwksError: ({ stale }) => metrics.jwksRefreshFailures.inc({ stale: String(stale) }),
 });
 ```
+
+#### Accepting two audiences during a conversion
+
+`audience` may be a list of at most 8 (`OATHWEAVE_MAX_AUDIENCES`). A token is accepted when its
+one audience is exactly one of the entries, so a product that moves from `hivemem` to
+`hivemem@agents-1` (suite v4 names an audience `<product>@<serverId>`) can accept both until
+every caller has moved:
+
+```ts
+const verifier = createOathweaveVerifier({ issuer, jwksUrl, audience: ['hivemem', 'hivemem@agents-1'] });
+verifier.audiences; // ['hivemem', 'hivemem@agents-1']; verifier.audience is the first
+```
+
+A single string behaves as before. A token whose `aud` is an array stays refused, whatever it
+contains. Keep the list to one audience outside a conversion: every extra entry is another
+audience this service answers to.
 
 #### Native issuers
 
@@ -653,6 +670,90 @@ the body, so `boundedFetch(url, init, { fetch: caFetch })` or `readBodyBounded()
 oversized body as it arrives. `timeoutMs` (15 s) covers the request and its body; pass `0` for a
 long-lived stream and cancel it with a `signal`.
 
+From suite v4 on the tenant's one registry also holds a record per Agent server.
+`registry.agentServer('agents-1')` returns the same reads (`installation()`, `products()`,
+`installedProducts()`, `product()`, `connection()`, `endpoint()`) under
+`/v1/agent-servers/agents-1/…`; an ID that is not a server ID is a 400 `invalid_server_id` before
+any request, and a registry older than v4 answers 404. `RegistryInstallation.kind` is `ops` or
+`agents` there and absent on a v3 installation.
+
+### link
+
+The shared code for the suite v4 link: one Ops server per tenant holds the identity service and
+the registry, and Agent servers join it. An Agent server makes an Ed25519 link key, joins with a
+one-time join token and a proof of possession, and signs its later self-service requests with the
+same key. Nothing here talks to the network except the directory client.
+
+```ts
+import {
+  createLinkJoinToken, parseLinkJoinToken, generateLinkKey, createLinkJoinRequest, verifyLinkJoinRequest,
+  signLinkRequest, readLinkRequestHeaders, verifyLinkRequest, LinkNonceCache, validateLinkDocument,
+  createInstallationDirectory, linkKeyFingerprint,
+} from '@hivemagnus/hive-common/link';
+
+// Ops: issue a one-time token and store only linkJoinTokenSha256(token).
+const token = createLinkJoinToken({ origin: 'https://ops.example.com', caSha256 }); // hjt_1.<origin>.<caSha256>.<secret>
+
+// Agent server: read where to join and which CA to pin, then build the signed request.
+const target = parseLinkJoinToken(token);         // { ok: true, value: { version, origin, caSha256 } }
+const key = generateLinkKey();                    // { privateKey, publicKey, keyId }; the private key stays here
+const body = createLinkJoinRequest(key.privateKey, {
+  token, serverId: 'agents-1', origin: 'https://agents-1.example.com', products: ['hivemem', 'emberpath'],
+  ca: agentCaPem, clientSecretHashes: { hivemem: sha256OfItsClientSecret, emberpath: sha256OfItsClientSecret },
+});
+
+// Ops: shape, then proof of possession. Spend the token, keep the record pending, show the fingerprint.
+const joined = verifyLinkJoinRequest(json);       // { ok: true, request, keyId, tokenSha256 } | { ok: false, reason, issues }
+if (joined.ok) linkKeyFingerprint(joined.keyId);  // 'a1b2:c3d4:e5f6:0718', for the operator to compare
+
+// Agent server, later: sign a request to the Ops identity service.
+const headers = signLinkRequest(key.privateKey, {
+  method: 'GET', pathWithQuery: '/installations/self', audience: 'https://ops.example.com', serverId: 'agents-1',
+});
+
+// Ops: read the five x-hive-link-* headers, look the key up, verify, then claim the nonce.
+const read = readLinkRequestHeaders(request.headers); // 'missing' when unsigned, 'malformed' otherwise
+const checked = verifyLinkRequest({ headers: read.value, publicKey, expectedServerId, audience: ownOrigin, method, pathWithQuery, body: rawBody });
+const fresh = checked.ok && nonces.claim(read.value.keyId, read.value.nonce); // nonces = new LinkNonceCache()
+```
+
+- **What is signed.** A proof signs `hive.link-proof.v1`, the purpose (`join` or `rotate`), the
+  key ID, the Agent server's origin, a binding (the SHA-256 of the join token, or the server ID
+  for a rotation), a millisecond timestamp and a nonce, joined by newlines. A request signs
+  `hive.link-request.v1`, the method, `path?query`, the Ops origin, the server ID, timestamp,
+  nonce and the SHA-256 of the body. Both are accepted within 60 s of the verifier's clock
+  (`LINK_MAX_SKEW_MS`). Verification returns `{ ok: false, reason }` (`malformed`, `skew`,
+  `signature`, `server_mismatch`, `key_mismatch`) and never throws on untrusted input.
+- **Identifiers.** A key travels as base64 SPKI; its ID is the SHA-256 of the SPKI, in hex. A
+  server ID is an installation ID without `--` (`isServerId()`), an origin is a canonical https
+  origin (`isLinkOrigin()`: lowercase, no path, no default port), and a product's audience on a
+  server is `formatLinkAudience('hivemem', 'agents-1')`, `hivemem@agents-1`.
+- **Validators.** `validateLinkJoinRequest()` and `validateLinkDocument()` return
+  `{ ok, value } | { ok, issues }` like `/contracts`, hold only known fields, and never echo a
+  value. A link document (the answer of `GET /installations/self`) names the link protocol
+  version, the issuer, endpoint URLs (`jwks`, `token`, `userinfo` at least), one audience per
+  product, the client IDs and the registry record; a document of another link protocol, or with
+  an audience for another server, is refused. `linkCertificateSha256(pem)` is the CA fingerprint
+  a join token carries.
+- **Replay.** `LinkNonceCache` remembers a (key, nonce) pair for 120 s in one process and refuses
+  new pairs when full. Use a shared store when several processes verify.
+
+`createInstallationDirectory()` lists the linked installations for Ops-side callers:
+
+```ts
+const directory = createInstallationDirectory({
+  baseUrl: 'https://ops.example.com/api/iam',     // the identity service; https only
+  token: () => serviceTokens.token(),             // or a string
+});
+const servers = await directory.list({ status: 'active' });
+// [{ id, status, origin, products, kind?, keyId?, ca?, linkProtocol?, registryRecordId?, createdAt?, updatedAt? }]
+```
+
+It reads `GET /installations` page by page (`{ data, nextCursor }`, at most `maxPages`, 20), with
+the bounded reader and no redirects. A record that is not the documented shape is a 502
+`invalid_directory_response`; an error status keeps its suite error. Conformance vectors for the
+proofs, requests, join tokens, server IDs and audiences ship in `test-vectors/link/vectors.json`.
+
 ### log
 
 ```ts
@@ -973,6 +1074,12 @@ random hex in a page outside a secure context, where `crypto.randomUUID` is miss
 `retryAfterMs(header)` reads a `Retry-After` header (delta-seconds or an HTTP date) as
 milliseconds, undefined when absent or unreadable; options add a clock, decimal seconds, a
 fallback and bounds.
+
+The suite v4 link constants live here too, for code that cannot import `/link` (which needs
+Node): `LINK_PROTOCOL_VERSION`, `LINK_PROOF_PROTOCOL`, `LINK_REQUEST_PROTOCOL`,
+`LINK_JOIN_TOKEN_PREFIX`, `LINK_PROOF_PURPOSES`, `LINK_HEADERS`, `LINK_MAX_SKEW_MS`,
+`LINK_NONCE_TTL_MS`, `INSTALLATION_KINDS`, and the checks `isInstallationId()`, `isServerId()`,
+`formatLinkAudience()` and `parseLinkAudience()`.
 
 ### hono
 
