@@ -8,6 +8,7 @@ import { HiveError, parseHiveError } from '../errors/index.js';
 import { DEFAULT_MAX_RESPONSE_BYTES, isBoundedFetchError, parseJsonBytes, readBodyBounded } from '../fetch/index.js';
 import { assertOathweaveEndpoint } from '../oathweave/endpoint.js';
 import { createCaFetch } from '../registry/index.js';
+import { isLinkCa } from './pem.js';
 
 /** The states a linked installation moves through. A newer identity service may name others. */
 export const LINKED_INSTALLATION_STATUSES = ['pending', 'active', 'suspended', 'revoked', 'left'] as const;
@@ -86,7 +87,7 @@ function checkInstallation(value: unknown): LinkedInstallation {
     id: value['id'], status: value['status'], origin: value['origin'], products: [...value['products'] as string[]],
     ...text('kind', item => /^[a-z][a-z-]{0,31}$/.test(item)),
     ...text('keyId', item => /^[a-f0-9]{64}$/.test(item)),
-    ...text('ca', item => item.length <= 65_536 && item.includes('-----BEGIN CERTIFICATE-----')),
+    ...text('ca', isLinkCa),
     ...(Number.isInteger(value['linkProtocol']) && (value['linkProtocol'] as number) > 0 ? { linkProtocol: value['linkProtocol'] as number } : {}),
     ...text('registryRecordId', item => /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(item)),
     ...text('createdAt', isRfc3339Utc),

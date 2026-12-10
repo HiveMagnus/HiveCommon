@@ -9,9 +9,11 @@ All notable changes to `@hivemagnus/hive-common` are recorded here. The format f
 ### Added
 
 - `/link` (new export): the shared code for the suite v4 link between an Agent server and the
-  Ops server. `signLinkProof()` / `verifyLinkProof()` (Ed25519 proof of possession, bound to a
-  join token or a server ID), `signLinkRequest()` / `verifyLinkRequest()` with
-  `readLinkRequestHeaders()` and `LinkNonceCache` for signed self-service requests, the `hjt_`
+  Ops server. `signLinkProof()` / `verifyLinkProof()` (Ed25519 proof of possession, bound to the
+  server ID and the SHA-256 of the whole canonical request, so no field of a join request can
+  be changed under it), `signLinkRequest()` / `verifyLinkRequest()` with
+  `readLinkRequestHeaders()` and `LinkNonceCache` (entries live until the request's timestamp
+  plus the skew, with a quota per key) for signed self-service requests, the `hjt_`
   join token (`createLinkJoinToken()`, `parseLinkJoinToken()`, `linkJoinTokenSha256()`),
   validators for the join request and the link document, key helpers, and
   `createInstallationDirectory()`, a client for the identity service's `GET /installations`.
@@ -19,7 +21,8 @@ All notable changes to `@hivemagnus/hive-common` are recorded here. The format f
   (`OATHWEAVE_MAX_AUDIENCES`), for a product that accepts an old and a new audience while it is
   converted. A token is accepted when its one audience is exactly one of them; a token whose
   `aud` is an array stays refused. `verifier.audiences` lists them. A single string behaves as
-  before, so no caller changes.
+  before, so no caller changes. `verifier.audiences`, `issuers` and `nativeIssuers` are frozen
+  copies, so changing what the verifier hands out cannot change what it accepts.
 - `/registry`: `registry.agentServer(id)` scopes the per-installation reads to
   `/v1/agent-servers/{id}/…` (type `RegistryScope`), and `RegistryInstallation` has an optional
   `kind` (`ops` or `agents`).
@@ -29,7 +32,7 @@ All notable changes to `@hivemagnus/hive-common` are recorded here. The format f
   `SERVER_ID_PATTERN`, `isInstallationId()`, `isServerId()`, `formatLinkAudience()` and
   `parseLinkAudience()`.
 - Link vectors in `test-vectors/link/vectors.json` (`npm run vectors:generate:link`): signed
-  proofs and requests with their expected outcome, join tokens, server IDs and audiences. The
+  proofs and requests with their expected outcome, canonical JSON texts, join tokens, server IDs and audiences. The
   Oathweave conformance vectors are unchanged.
 
 ## [0.12.2] - 2026-12-04

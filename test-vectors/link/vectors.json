@@ -4,8 +4,8 @@
   "proofProtocol": "hive.link-proof.v1",
   "requestProtocol": "hive.link-request.v1",
   "now": "2026-01-01T00:00:00.000Z",
-  "publicKey": "MCowBQYDK2VwAyEAE80KN3zOFsGOqhQ6d7jqFom/mgPvBMIJjDo7jjqspeM=",
-  "keyId": "38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc",
+  "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
+  "keyId": "266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3",
   "serverIds": {
     "valid": [
       "agents-1",
@@ -15,6 +15,8 @@
     ],
     "invalid": [
       "agents--1",
+      "agents-",
+      "a-",
       "Agents-1",
       "1-agents",
       "-agents",
@@ -41,6 +43,11 @@
     },
     {
       "value": "hivemem@agents--1",
+      "product": null,
+      "serverId": null
+    },
+    {
+      "value": "hivemem@agents-",
       "product": null,
       "serverId": null
     },
@@ -118,55 +125,126 @@
       }
     }
   ],
+  "canonicalJson": [
+    {
+      "name": "join-request",
+      "description": "A join request without its proof: what a join proof is bound to",
+      "value": {
+        "linkProtocol": 1,
+        "serverId": "agents-1",
+        "origin": "https://agents-1.example.test",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
+        "products": [
+          "hivemem",
+          "emberpath"
+        ],
+        "ca": "-----BEGIN CERTIFICATE-----\n(placeholder)\n-----END CERTIFICATE-----\n",
+        "clientSecretHashes": {
+          "hivemem": "b31e0f8ce3a5b3abfa0e0821e32f4f09828681859698b64d4726ff967a0eae3b",
+          "emberpath": "9e2f5d609612937cb90351ca271fec6cf1e59ed4be0f48db103c6f7716e07b6c"
+        }
+      },
+      "canonical": "{\"ca\":\"-----BEGIN CERTIFICATE-----\\n(placeholder)\\n-----END CERTIFICATE-----\\n\",\"clientSecretHashes\":{\"emberpath\":\"9e2f5d609612937cb90351ca271fec6cf1e59ed4be0f48db103c6f7716e07b6c\",\"hivemem\":\"b31e0f8ce3a5b3abfa0e0821e32f4f09828681859698b64d4726ff967a0eae3b\"},\"linkProtocol\":1,\"origin\":\"https://agents-1.example.test\",\"products\":[\"hivemem\",\"emberpath\"],\"publicKey\":\"MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=\",\"serverId\":\"agents-1\",\"token\":\"hjt_1.aHR0cHM6Ly9vcHMuZXhhbXBsZS50ZXN0.517215ce6be183860cd729d5cce25ad46654412c4e5029bba8ef8a954587678c.8Non3CeUkrPqOcYhDmdS50ipSRKhXN8RwDVfL30gBLs\"}",
+      "sha256": "9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533",
+      "joinToken": "valid"
+    },
+    {
+      "name": "rotate-request",
+      "description": "A small body: keys are sorted",
+      "value": {
+        "serverId": "agents-1",
+        "publicKey": "MCowBQYDK2VwAyEAptb7tpbQErtegFF78lAHJrx9eUGcrBqB/k0SaKG74eA="
+      },
+      "canonical": "{\"publicKey\":\"MCowBQYDK2VwAyEAptb7tpbQErtegFF78lAHJrx9eUGcrBqB/k0SaKG74eA=\",\"serverId\":\"agents-1\"}",
+      "sha256": "7bdc4bc830c50e576a0ad344b81202586fe3d590acf1331c7d701822430f6dd0"
+    },
+    {
+      "name": "nested",
+      "description": "Nested objects are sorted too; arrays keep their order",
+      "value": {
+        "b": [
+          3,
+          1,
+          2
+        ],
+        "a": {
+          "z": null,
+          "y": true,
+          "x": "text"
+        }
+      },
+      "canonical": "{\"a\":{\"x\":\"text\",\"y\":true,\"z\":null},\"b\":[3,1,2]}",
+      "sha256": "88f41460975b8396d3a5b264bf1cf5b00657c451f37b203abfa02f1e13d0f8ce"
+    },
+    {
+      "name": "escapes",
+      "description": "Strings are escaped as JSON.stringify writes them",
+      "value": {
+        "text": "line\nbreak \"quoted\" \\ é \u0001"
+      },
+      "canonical": "{\"text\":\"line\\nbreak \\\"quoted\\\" \\\\ é \\u0001\"}",
+      "sha256": "6ad80c675508c9b590c7a7e1c52279874455eb485342c1e8eba8e79c8133046a"
+    },
+    {
+      "name": "empty",
+      "description": "An empty object",
+      "value": {},
+      "canonical": "{}",
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    }
+  ],
   "proofs": [
     {
       "name": "valid-join",
-      "description": "A join proof bound to the SHA-256 of the join token",
-      "payload": "hive.link-proof.v1\njoin\n38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc\nhttps://agents-1.example.test\na89f5455e09f091f62477be21e55104971ce6bce697054dd5b3684979ff3e3a5\n1767225600000\n66034fcd7eb7b9e964007cbc",
+      "description": "A join proof bound to the server ID and the SHA-256 of the canonical join request",
+      "payload": "hive.link-proof.v1\njoin\n266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3\nagents-1\nhttps://agents-1.example.test\n9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533\n1767225600000\n66034fcd7eb7b9e964007cbc",
       "input": {
         "purpose": "join",
-        "publicKey": "MCowBQYDK2VwAyEAE80KN3zOFsGOqhQ6d7jqFom/mgPvBMIJjDo7jjqspeM=",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
+        "serverId": "agents-1",
         "origin": "https://agents-1.example.test",
-        "binding": "a89f5455e09f091f62477be21e55104971ce6bce697054dd5b3684979ff3e3a5",
+        "requestSha256": "9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533",
         "timestamp": "1767225600000",
         "nonce": "66034fcd7eb7b9e964007cbc",
-        "signature": "TYyrq16iffcgPUWn9K3-GP_B1l8aZvDkOteBOZoHi_HBz_K-jKqZpVx6WVpVlTpnEuy2ngCsBU3pLtbqwO-XDg"
+        "signature": "1cDszR917-l-ifuRYJh9S6aq-GaeG11nwwFs21316UDx_i9w64Ba2Ixq_8SQmdZIViL3A4TKERMZIQxQX9EzDA"
       },
       "expect": {
         "ok": true,
-        "keyId": "38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc"
+        "keyId": "266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3"
       }
     },
     {
       "name": "valid-rotate",
-      "description": "A rotation proof bound to the server ID",
-      "payload": "hive.link-proof.v1\nrotate\n38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc\nhttps://agents-1.example.test\nagents-1\n1767225600000\n8a78cd4b2d42db1a02a10163",
+      "description": "A rotation proof bound to the canonical rotation request",
+      "payload": "hive.link-proof.v1\nrotate\n266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3\nagents-1\nhttps://agents-1.example.test\n7bdc4bc830c50e576a0ad344b81202586fe3d590acf1331c7d701822430f6dd0\n1767225600000\n8a78cd4b2d42db1a02a10163",
       "input": {
         "purpose": "rotate",
-        "publicKey": "MCowBQYDK2VwAyEAE80KN3zOFsGOqhQ6d7jqFom/mgPvBMIJjDo7jjqspeM=",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
+        "serverId": "agents-1",
         "origin": "https://agents-1.example.test",
-        "binding": "agents-1",
+        "requestSha256": "7bdc4bc830c50e576a0ad344b81202586fe3d590acf1331c7d701822430f6dd0",
         "timestamp": "1767225600000",
         "nonce": "8a78cd4b2d42db1a02a10163",
-        "signature": "HsZfxWgxS5szwZHDQV3tmnBgExFeNqTx_hKIdTNDJDEg5IwQz5RQy9IKILaZxnHO79a5AD8sX63HIGI6yd9RCA"
+        "signature": "7ROj9_8aP7P7y03_oR2QRLcpnny0WxIGfEv1ukF69-La602r0h94ZFkhxJYgzR-XierD9Z0mSysDzqPmL9Q7Dg"
       },
       "expect": {
         "ok": true,
-        "keyId": "38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc"
+        "keyId": "266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3"
       }
     },
     {
       "name": "stale",
-      "description": "Signed 61 seconds before the clock",
-      "payload": "hive.link-proof.v1\njoin\n38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc\nhttps://agents-1.example.test\na89f5455e09f091f62477be21e55104971ce6bce697054dd5b3684979ff3e3a5\n1767225539000\n149412dfdf8d424e158383cf",
+      "description": "Signed 60.001 seconds before the clock",
+      "payload": "hive.link-proof.v1\njoin\n266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3\nagents-1\nhttps://agents-1.example.test\n9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533\n1767225539999\n149412dfdf8d424e158383cf",
       "input": {
         "purpose": "join",
-        "publicKey": "MCowBQYDK2VwAyEAE80KN3zOFsGOqhQ6d7jqFom/mgPvBMIJjDo7jjqspeM=",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
+        "serverId": "agents-1",
         "origin": "https://agents-1.example.test",
-        "binding": "a89f5455e09f091f62477be21e55104971ce6bce697054dd5b3684979ff3e3a5",
-        "timestamp": "1767225539000",
+        "requestSha256": "9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533",
+        "timestamp": "1767225539999",
         "nonce": "149412dfdf8d424e158383cf",
-        "signature": "-1ZZTwMxR3Ka8tJns6l0HD01x85z4Tk0UDkWAcKpZhnmFnHPd-Lk3P-31-MlYp1U2EGt07Mb3c9a8vOPTrTlAg"
+        "signature": "_mrWsK5Q1Pr0G3ExpIz4GPsoNfGuWxY9596kB_vj33iJz3CwKuEp46T4pq20rRuFbTOFMJslSeSYo_Mvuem3Ag"
       },
       "expect": {
         "ok": false,
@@ -175,16 +253,17 @@
     },
     {
       "name": "from-the-future",
-      "description": "Signed 61 seconds after the clock",
-      "payload": "hive.link-proof.v1\njoin\n38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc\nhttps://agents-1.example.test\na89f5455e09f091f62477be21e55104971ce6bce697054dd5b3684979ff3e3a5\n1767225661000\n499c43db6256790fe5399b83",
+      "description": "Signed 60.001 seconds after the clock",
+      "payload": "hive.link-proof.v1\njoin\n266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3\nagents-1\nhttps://agents-1.example.test\n9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533\n1767225660001\n499c43db6256790fe5399b83",
       "input": {
         "purpose": "join",
-        "publicKey": "MCowBQYDK2VwAyEAE80KN3zOFsGOqhQ6d7jqFom/mgPvBMIJjDo7jjqspeM=",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
+        "serverId": "agents-1",
         "origin": "https://agents-1.example.test",
-        "binding": "a89f5455e09f091f62477be21e55104971ce6bce697054dd5b3684979ff3e3a5",
-        "timestamp": "1767225661000",
+        "requestSha256": "9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533",
+        "timestamp": "1767225660001",
         "nonce": "499c43db6256790fe5399b83",
-        "signature": "39p71VESpiJliY_F6pn5bbJXIqbUbwNvaevc6hU7_TIJnu-81U_vnQ60RlsSmv9VLKKNOGIRVTzBV3g2OXjMDQ"
+        "signature": "mCZbFyMkzizVoH2t0kLHsZVmjumtG_nrKZauL4wTw2IMdAWcYmabmMZPSb8E1tbzBZ7G_ae9-lu53tiuw6G2CA"
       },
       "expect": {
         "ok": false,
@@ -194,33 +273,54 @@
     {
       "name": "at-the-skew-limit",
       "description": "Signed exactly 60 seconds before the clock",
-      "payload": "hive.link-proof.v1\njoin\n38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc\nhttps://agents-1.example.test\na89f5455e09f091f62477be21e55104971ce6bce697054dd5b3684979ff3e3a5\n1767225540000\nfc3ddbf666c662fa091b4e84",
+      "payload": "hive.link-proof.v1\njoin\n266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3\nagents-1\nhttps://agents-1.example.test\n9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533\n1767225540000\nfc3ddbf666c662fa091b4e84",
       "input": {
         "purpose": "join",
-        "publicKey": "MCowBQYDK2VwAyEAE80KN3zOFsGOqhQ6d7jqFom/mgPvBMIJjDo7jjqspeM=",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
+        "serverId": "agents-1",
         "origin": "https://agents-1.example.test",
-        "binding": "a89f5455e09f091f62477be21e55104971ce6bce697054dd5b3684979ff3e3a5",
+        "requestSha256": "9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533",
         "timestamp": "1767225540000",
         "nonce": "fc3ddbf666c662fa091b4e84",
-        "signature": "_nmHLfsvdSLZESufZTQVEaIqmLMb7asZZY9uvJn7xoPWIvR7mnK-iokprm-aWJnXsjNnjs4f0wQuSbTF0b3qDw"
+        "signature": "qTgeMUZ9pw5VlsV61Hhg69gkIz8lsLO8kz52cqsgLgnVzhb9GiYZHB9hbiiSDhGHzCz3twKcEzEsVZRUjBNEDw"
       },
       "expect": {
         "ok": true,
-        "keyId": "38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc"
+        "keyId": "266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3"
+      }
+    },
+    {
+      "name": "at-the-future-skew-limit",
+      "description": "Signed exactly 60 seconds after the clock",
+      "payload": "hive.link-proof.v1\njoin\n266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3\nagents-1\nhttps://agents-1.example.test\n9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533\n1767225660000\n19c4de451226d2965c83c1cb",
+      "input": {
+        "purpose": "join",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
+        "serverId": "agents-1",
+        "origin": "https://agents-1.example.test",
+        "requestSha256": "9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533",
+        "timestamp": "1767225660000",
+        "nonce": "19c4de451226d2965c83c1cb",
+        "signature": "3mnMH4cnm6T1Et-mcaiGvTAearpnzY07LqhnQdCp7VFoVZ8rOWP8FnSUrJfvcPPI0edh6BJ7pTO86CeZZlOVAA"
+      },
+      "expect": {
+        "ok": true,
+        "keyId": "266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3"
       }
     },
     {
       "name": "wrong-key",
       "description": "Signed with another key than the one presented",
-      "payload": "hive.link-proof.v1\njoin\n38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc\nhttps://agents-1.example.test\na89f5455e09f091f62477be21e55104971ce6bce697054dd5b3684979ff3e3a5\n1767225600000\n72fa1c7f31ca1cf9418d1c4b",
+      "payload": "hive.link-proof.v1\njoin\n266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3\nagents-1\nhttps://agents-1.example.test\n9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533\n1767225600000\n72fa1c7f31ca1cf9418d1c4b",
       "input": {
         "purpose": "join",
-        "publicKey": "MCowBQYDK2VwAyEAE80KN3zOFsGOqhQ6d7jqFom/mgPvBMIJjDo7jjqspeM=",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
+        "serverId": "agents-1",
         "origin": "https://agents-1.example.test",
-        "binding": "a89f5455e09f091f62477be21e55104971ce6bce697054dd5b3684979ff3e3a5",
+        "requestSha256": "9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533",
         "timestamp": "1767225600000",
         "nonce": "72fa1c7f31ca1cf9418d1c4b",
-        "signature": "t8B0ZaC9Uy39CxIOgL69TEbwe3q1vtVkmeTHiMHBRJj-vakpWLaxPVKDlsr2WUti2OhgHwJTyxw1Sr8Oe33UAA"
+        "signature": "wbh_ENhhsaQZoaSZe-__Xy5Cugszu6w8Y8YK_0xkgUHgjOW9kGD16mwdpEHguVKgQbJ0bEPYY28HxfYHnXDGAg"
       },
       "expect": {
         "ok": false,
@@ -228,17 +328,37 @@
       }
     },
     {
-      "name": "other-token",
-      "description": "Signed for one join token, presented with another",
-      "payload": "hive.link-proof.v1\njoin\n38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc\nhttps://agents-1.example.test\na89f5455e09f091f62477be21e55104971ce6bce697054dd5b3684979ff3e3a5\n1767225600000\n35987db8bbec3957a53ce046",
+      "name": "other-request",
+      "description": "Signed for one request, presented with another (a changed product list, CA, secret hash or token)",
+      "payload": "hive.link-proof.v1\njoin\n266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3\nagents-1\nhttps://agents-1.example.test\n9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533\n1767225600000\ncf2f2d48c6767bc0e60b48b5",
       "input": {
         "purpose": "join",
-        "publicKey": "MCowBQYDK2VwAyEAE80KN3zOFsGOqhQ6d7jqFom/mgPvBMIJjDo7jjqspeM=",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
+        "serverId": "agents-1",
         "origin": "https://agents-1.example.test",
-        "binding": "2e131b23084897e14dae5abc7517a3c645dcebf3411199b6cb456d59c8322eac",
+        "requestSha256": "f4f4a1370dec1f03f3082ccc0bb985c0eec64726a3803e541f5c1341287c45d3",
         "timestamp": "1767225600000",
-        "nonce": "35987db8bbec3957a53ce046",
-        "signature": "2q_zxbu9Nxf-rbErxAcdYUgmvPO3Vzut9dbLh00_eGHtNvKoqbFYqvjtpekPf2DS7DwJ14tSpqBrInqQNtt-Bg"
+        "nonce": "cf2f2d48c6767bc0e60b48b5",
+        "signature": "luHTOx2OE1FuWieyKoLbFa6Bp29UBHXdZRWW7pypaYmIgWy47pwalpzgEbwERpoTWifPZtaYJNKqduNUOZASAQ"
+      },
+      "expect": {
+        "ok": false,
+        "reason": "signature"
+      }
+    },
+    {
+      "name": "other-server",
+      "description": "Signed for one server ID, presented for another",
+      "payload": "hive.link-proof.v1\njoin\n266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3\nagents-1\nhttps://agents-1.example.test\n9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533\n1767225600000\nb15190bf6bc3d0052a10291b",
+      "input": {
+        "purpose": "join",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
+        "serverId": "agents-2",
+        "origin": "https://agents-1.example.test",
+        "requestSha256": "9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533",
+        "timestamp": "1767225600000",
+        "nonce": "b15190bf6bc3d0052a10291b",
+        "signature": "w3ur1XXNcXsyrmseh9iAZSN99YF81OrTPqbH9lspupia-9r4TON31XGDdNO2y4X9-ghRsFEYzzw1e-fChLlbCw"
       },
       "expect": {
         "ok": false,
@@ -248,15 +368,16 @@
     {
       "name": "other-origin",
       "description": "Signed for one origin, presented for another",
-      "payload": "hive.link-proof.v1\njoin\n38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc\nhttps://agents-1.example.test\na89f5455e09f091f62477be21e55104971ce6bce697054dd5b3684979ff3e3a5\n1767225600000\n8e041d1aee55ecd46b066692",
+      "payload": "hive.link-proof.v1\njoin\n266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3\nagents-1\nhttps://agents-1.example.test\n9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533\n1767225600000\n8e041d1aee55ecd46b066692",
       "input": {
         "purpose": "join",
-        "publicKey": "MCowBQYDK2VwAyEAE80KN3zOFsGOqhQ6d7jqFom/mgPvBMIJjDo7jjqspeM=",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
+        "serverId": "agents-1",
         "origin": "https://agents-2.example.test",
-        "binding": "a89f5455e09f091f62477be21e55104971ce6bce697054dd5b3684979ff3e3a5",
+        "requestSha256": "9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533",
         "timestamp": "1767225600000",
         "nonce": "8e041d1aee55ecd46b066692",
-        "signature": "ynBh6bB3XWe5Lp7IiF7iThCC9DZ5pqjPhYbIlGBHWeqH8bQh1o2X7h1LnPb1zu9O9x0ucImSD66Mqz4MkXUzCQ"
+        "signature": "v6wiVdu3pVqRnAZLW3KNd2hOmKcaF1ZWZ5o04MkAqCk0j20kD02mHM77w6vVkRYZld8Wlkie3649vl1__bgiCA"
       },
       "expect": {
         "ok": false,
@@ -266,15 +387,16 @@
     {
       "name": "other-nonce",
       "description": "The nonce was changed after signing",
-      "payload": "hive.link-proof.v1\njoin\n38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc\nhttps://agents-1.example.test\na89f5455e09f091f62477be21e55104971ce6bce697054dd5b3684979ff3e3a5\n1767225600000\n4b9e1ff380ab8194ab0e4a5a",
+      "payload": "hive.link-proof.v1\njoin\n266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3\nagents-1\nhttps://agents-1.example.test\n9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533\n1767225600000\n4b9e1ff380ab8194ab0e4a5a",
       "input": {
         "purpose": "join",
-        "publicKey": "MCowBQYDK2VwAyEAE80KN3zOFsGOqhQ6d7jqFom/mgPvBMIJjDo7jjqspeM=",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
+        "serverId": "agents-1",
         "origin": "https://agents-1.example.test",
-        "binding": "a89f5455e09f091f62477be21e55104971ce6bce697054dd5b3684979ff3e3a5",
+        "requestSha256": "9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533",
         "timestamp": "1767225600000",
         "nonce": "0d4d0a4d90a88ab3575caf4b",
-        "signature": "2E-8YwpkHWPsimL4kFqXomRbHdUfwcumU0kHk1BdoKai2wgDF61vEId_lAGN5sDq0K5L3y5Hn6vikxzCgbEEAQ"
+        "signature": "jnEsxa8KF6-fWo6qfF3bbxSlSGW237xBeIGhSIvyiQOGTsLY9lS1Pkt_BtXt9YoRNnew-omf2T_KkbgWaFxUDw"
       },
       "expect": {
         "ok": false,
@@ -282,17 +404,37 @@
       }
     },
     {
-      "name": "join-as-rotate",
+      "name": "rotate-as-join",
       "description": "A rotation proof presented as a join proof",
-      "payload": "hive.link-proof.v1\nrotate\n38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc\nhttps://agents-1.example.test\nagents-1\n1767225600000\nfb8b63a9452d0ac25f5102b4",
+      "payload": "hive.link-proof.v1\nrotate\n266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3\nagents-1\nhttps://agents-1.example.test\n7bdc4bc830c50e576a0ad344b81202586fe3d590acf1331c7d701822430f6dd0\n1767225600000\nfd9e5372c274edcfaac9bf68",
       "input": {
         "purpose": "join",
-        "publicKey": "MCowBQYDK2VwAyEAE80KN3zOFsGOqhQ6d7jqFom/mgPvBMIJjDo7jjqspeM=",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
+        "serverId": "agents-1",
         "origin": "https://agents-1.example.test",
-        "binding": "agents-1",
+        "requestSha256": "7bdc4bc830c50e576a0ad344b81202586fe3d590acf1331c7d701822430f6dd0",
         "timestamp": "1767225600000",
-        "nonce": "fb8b63a9452d0ac25f5102b4",
-        "signature": "3p_wVKn02jl0JEYrgQ6n2cShp0m_7iINcua4ZkHBb9Sayt3RZZTwMvEuteO_xnYn0DEXvdPmeWsaebKSkENoBQ"
+        "nonce": "fd9e5372c274edcfaac9bf68",
+        "signature": "djC4W3E3gq4XTi7FpouXUKwbxkKZ30Xi2UR8IYAQ6Cg3lorRvjhKoazxJvKQP53YFTqekC1eO0DWBz85irWABg"
+      },
+      "expect": {
+        "ok": false,
+        "reason": "signature"
+      }
+    },
+    {
+      "name": "origin-not-canonical",
+      "description": "The origin has a trailing slash",
+      "payload": "hive.link-proof.v1\njoin\n266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3\nagents-1\nhttps://agents-1.example.test\n9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533\n1767225600000\n399c6e6ad0cd60883fb9134d",
+      "input": {
+        "purpose": "join",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
+        "serverId": "agents-1",
+        "origin": "https://agents-1.example.test/",
+        "requestSha256": "9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533",
+        "timestamp": "1767225600000",
+        "nonce": "399c6e6ad0cd60883fb9134d",
+        "signature": "r-Uyn_zoWLJTK7DptxdQLEgW4KtxXxvpR-gsLJF9fXL5pGFOScIOVA6jgNU8xS-B-3haXFiagXVDQHYbeVGLBA"
       },
       "expect": {
         "ok": false,
@@ -300,17 +442,37 @@
       }
     },
     {
-      "name": "origin-not-canonical",
-      "description": "The origin has a trailing slash",
-      "payload": "hive.link-proof.v1\njoin\n38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc\nhttps://agents-1.example.test\na89f5455e09f091f62477be21e55104971ce6bce697054dd5b3684979ff3e3a5\n1767225600000\n399c6e6ad0cd60883fb9134d",
+      "name": "key-not-canonical",
+      "description": "The same key bytes in another base64 spelling",
+      "payload": "hive.link-proof.v1\njoin\n266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3\nagents-1\nhttps://agents-1.example.test\n9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533\n1767225600000\n59ae45da73af0468cb53cdb4",
       "input": {
         "purpose": "join",
-        "publicKey": "MCowBQYDK2VwAyEAE80KN3zOFsGOqhQ6d7jqFom/mgPvBMIJjDo7jjqspeM=",
-        "origin": "https://agents-1.example.test/",
-        "binding": "a89f5455e09f091f62477be21e55104971ce6bce697054dd5b3684979ff3e3a5",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs1=",
+        "serverId": "agents-1",
+        "origin": "https://agents-1.example.test",
+        "requestSha256": "9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533",
         "timestamp": "1767225600000",
-        "nonce": "399c6e6ad0cd60883fb9134d",
-        "signature": "pn3PVgOELWNe6nzq_CCZ1OBR4mV588MyzDqJqM7697vJ0xXkk46O4kjlz259ud1hZEtH0TFFh8pH5_chd9N7DA"
+        "nonce": "59ae45da73af0468cb53cdb4",
+        "signature": "klDBMePPO9ybFULod1j0va-5kamsYy696DLy5uQ8zck49g0qnCOM1_7A3dB8Lro0q79prJD9qr6hHLchxxe0CQ"
+      },
+      "expect": {
+        "ok": false,
+        "reason": "malformed"
+      }
+    },
+    {
+      "name": "server-id-trailing-dash",
+      "description": "The server ID ends in a dash",
+      "payload": "hive.link-proof.v1\njoin\n266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3\nagents-1\nhttps://agents-1.example.test\n9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533\n1767225600000\n7e0bb9d4b0099f87c50d297c",
+      "input": {
+        "purpose": "join",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
+        "serverId": "agents-",
+        "origin": "https://agents-1.example.test",
+        "requestSha256": "9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533",
+        "timestamp": "1767225600000",
+        "nonce": "7e0bb9d4b0099f87c50d297c",
+        "signature": "d9byIkhpQmS9EDYvbdfm-1VCh34xeJsPC3Az-WCOWi4w2GEd6v0_IA4GhIRtugrdjEWpJcySV9QmpcdmmkRfCQ"
       },
       "expect": {
         "ok": false,
@@ -320,12 +482,13 @@
     {
       "name": "short-signature",
       "description": "The signature is cut short",
-      "payload": "hive.link-proof.v1\njoin\n38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc\nhttps://agents-1.example.test\na89f5455e09f091f62477be21e55104971ce6bce697054dd5b3684979ff3e3a5\n1767225600000\n0e0c403e34782fa41f9d5cd1",
+      "payload": "hive.link-proof.v1\njoin\n266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3\nagents-1\nhttps://agents-1.example.test\n9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533\n1767225600000\n0e0c403e34782fa41f9d5cd1",
       "input": {
         "purpose": "join",
-        "publicKey": "MCowBQYDK2VwAyEAE80KN3zOFsGOqhQ6d7jqFom/mgPvBMIJjDo7jjqspeM=",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
+        "serverId": "agents-1",
         "origin": "https://agents-1.example.test",
-        "binding": "a89f5455e09f091f62477be21e55104971ce6bce697054dd5b3684979ff3e3a5",
+        "requestSha256": "9f3864f7de8af7a98490bfc4d3cdd97ae68a1bd8cc1b9d2b2cdf6ffdf7ccb533",
         "timestamp": "1767225600000",
         "nonce": "0e0c403e34782fa41f9d5cd1",
         "signature": "AAAA"
@@ -346,14 +509,14 @@
         "pathWithQuery": "/installations/self",
         "audience": "https://ops.example.test",
         "expectedServerId": "agents-1",
-        "publicKey": "MCowBQYDK2VwAyEAE80KN3zOFsGOqhQ6d7jqFom/mgPvBMIJjDo7jjqspeM=",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
         "body": "",
         "headers": {
           "x-hive-link-server": "agents-1",
-          "x-hive-link-key-id": "38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc",
+          "x-hive-link-key-id": "266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3",
           "x-hive-link-timestamp": "1767225600000",
           "x-hive-link-nonce": "a68b3771ab9889138e16d4a4",
-          "x-hive-link-signature": "2OeoswzseuFVR45hCSUabXzG91yFVQiDbqopvgwXp3IbiCVJvhWumaFRXx9ElJM-AgkQbEazGntkOJ5T64TaBQ"
+          "x-hive-link-signature": "bpfo4RskzBhadJTwUQfoowuJm0kzCNq0vZpVMZdfXx3yAwyA1q7oa_yd8jIMddNeokyqtLBpZCqH9Ult5aGdBw"
         }
       },
       "expect": {
@@ -369,14 +532,14 @@
         "pathWithQuery": "/installations/self/products?dry-run=true",
         "audience": "https://ops.example.test",
         "expectedServerId": "agents-1",
-        "publicKey": "MCowBQYDK2VwAyEAE80KN3zOFsGOqhQ6d7jqFom/mgPvBMIJjDo7jjqspeM=",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
         "body": "{\"products\":[\"hivemem\",\"emberpath\"]}",
         "headers": {
           "x-hive-link-server": "agents-1",
-          "x-hive-link-key-id": "38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc",
+          "x-hive-link-key-id": "266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3",
           "x-hive-link-timestamp": "1767225600000",
           "x-hive-link-nonce": "21dc9333b47fcbc1ab5fdd82",
-          "x-hive-link-signature": "4o_Dxdi4XzPi2DdqYcVUAioPLNwaoRLWrEn9h-V911MX3ZeYgrutb-WVXw2OUMIku_8xmWViswBkyMgDwT0mCQ"
+          "x-hive-link-signature": "Ymu0CrMIBXhvZRRdG3zM_hybXhxbTirKkAXA4Oz4PnATc1Efhd-Uibjh6Z8Yj7kZD546aH7w3sXh_pt8LQTwAw"
         }
       },
       "expect": {
@@ -392,14 +555,14 @@
         "pathWithQuery": "/installations/self",
         "audience": "https://ops.example.test",
         "expectedServerId": "agents-1",
-        "publicKey": "MCowBQYDK2VwAyEAE80KN3zOFsGOqhQ6d7jqFom/mgPvBMIJjDo7jjqspeM=",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
         "body": "{\"products\":[\"hivemem\",\"emberpath\"]}",
         "headers": {
           "x-hive-link-server": "agents-1",
-          "x-hive-link-key-id": "38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc",
+          "x-hive-link-key-id": "266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3",
           "x-hive-link-timestamp": "1767225600000",
           "x-hive-link-nonce": "c44288dd49800c8d62b6aa18",
-          "x-hive-link-signature": "RcaAWb4wyTS4HqcxrEzgNiDCixzwViOsnvLSww19RSLtsOjmjyyrlrmc7OSLlty2s8rfd6J34hUK8YnNlWToDQ"
+          "x-hive-link-signature": "3dqZw9J0qOS2epiMlOuk9ktJ0MNaKbWn1_4P_Zv00LtyxeUtBDY06dpcjTV0e2ygJMswcNptuKLED9WgwlMCBQ"
         }
       },
       "expect": {
@@ -415,14 +578,14 @@
         "pathWithQuery": "/installations/self",
         "audience": "https://ops-2.example.test",
         "expectedServerId": "agents-1",
-        "publicKey": "MCowBQYDK2VwAyEAE80KN3zOFsGOqhQ6d7jqFom/mgPvBMIJjDo7jjqspeM=",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
         "body": "",
         "headers": {
           "x-hive-link-server": "agents-1",
-          "x-hive-link-key-id": "38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc",
+          "x-hive-link-key-id": "266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3",
           "x-hive-link-timestamp": "1767225600000",
           "x-hive-link-nonce": "b25a1ebef415889482e7939f",
-          "x-hive-link-signature": "mAG0dCNm9J0HgzJMe88y5J-K3iIBnm8y3SzojTZLbLhnAeNWhe-hyxzxjN537LJXs4WONVLScpM56kIsUgAaCQ"
+          "x-hive-link-signature": "fsIxeoo9bh3MtsLNvqb9xvTw6fzqPNrc0MJpY6f1yEE5x_pC8-pPXIntk8S1qnB9io_RBc3RpMshB5kdevKtDg"
         }
       },
       "expect": {
@@ -439,14 +602,14 @@
         "pathWithQuery": "/installations/self/key",
         "audience": "https://ops.example.test",
         "expectedServerId": "agents-1",
-        "publicKey": "MCowBQYDK2VwAyEAE80KN3zOFsGOqhQ6d7jqFom/mgPvBMIJjDo7jjqspeM=",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
         "body": "",
         "headers": {
           "x-hive-link-server": "agents-1",
-          "x-hive-link-key-id": "38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc",
+          "x-hive-link-key-id": "266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3",
           "x-hive-link-timestamp": "1767225600000",
           "x-hive-link-nonce": "71577e5e797a590960416dea",
-          "x-hive-link-signature": "GglAHW1uhPML-lLmKfFy-IriOXfUFADPRAslRXb7kWSDDvRGHnZoybuyCx0w3rX_JH18IpMSt_d-h7BX2X59Bg"
+          "x-hive-link-signature": "kdgZXJYudylup2jgIIOu1MqnJmpMYrb9lEZj4Qr2zpEB4SxGlmCrtHlTMAPc1nmYC8vzEI0UHcZPQOxCTbhLBA"
         }
       },
       "expect": {
@@ -463,14 +626,14 @@
         "pathWithQuery": "/installations/self",
         "audience": "https://ops.example.test",
         "expectedServerId": "agents-1",
-        "publicKey": "MCowBQYDK2VwAyEAE80KN3zOFsGOqhQ6d7jqFom/mgPvBMIJjDo7jjqspeM=",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
         "body": "",
         "headers": {
           "x-hive-link-server": "agents-1",
-          "x-hive-link-key-id": "38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc",
+          "x-hive-link-key-id": "266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3",
           "x-hive-link-timestamp": "1767225600000",
           "x-hive-link-nonce": "1c5c0e0b451dc53ebff4fb7c",
-          "x-hive-link-signature": "nBeoOA828wIpmGAeF6fp1OL3pagna-XPltKt2UkF-C0PQnpTPLspYAovKDaZ2nFAokxkrkL7jHAElldu4nkFAQ"
+          "x-hive-link-signature": "mXqKLjIV4ZvPL4fW_14daFF81tqQ6taKZoxpnXCf_UDoQl0EXM0GOkpF5E6548z2rYs4dxJYeOlb2BMARUohAA"
         }
       },
       "expect": {
@@ -487,14 +650,14 @@
         "pathWithQuery": "/installations/self",
         "audience": "https://ops.example.test",
         "expectedServerId": "agents-1",
-        "publicKey": "MCowBQYDK2VwAyEAE80KN3zOFsGOqhQ6d7jqFom/mgPvBMIJjDo7jjqspeM=",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
         "body": "{\"products\":[\"hivemem\",\"emberpath\"]} ",
         "headers": {
           "x-hive-link-server": "agents-1",
-          "x-hive-link-key-id": "38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc",
+          "x-hive-link-key-id": "266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3",
           "x-hive-link-timestamp": "1767225600000",
           "x-hive-link-nonce": "b19ceaf705f4da31c5da6c8a",
-          "x-hive-link-signature": "ZFHupMb8CQSmU52Br-D1FWnfAaWZkebBEHK2L_nquLp1Be86xlHJxyag6pRn_49sDqlQRZ3GXTOot00K3JbnCA"
+          "x-hive-link-signature": "2EviWgZJilbwlDZcA8WxvIJp4wsUXuQSsccZDyDPDN6K-vXWq8n1BijE2gx9C5mZtb-I-d9YRLVp2eE8eLeUCA"
         }
       },
       "expect": {
@@ -511,14 +674,14 @@
         "pathWithQuery": "/installations/self",
         "audience": "https://ops.example.test",
         "expectedServerId": "agents-2",
-        "publicKey": "MCowBQYDK2VwAyEAE80KN3zOFsGOqhQ6d7jqFom/mgPvBMIJjDo7jjqspeM=",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
         "body": "",
         "headers": {
           "x-hive-link-server": "agents-1",
-          "x-hive-link-key-id": "38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc",
+          "x-hive-link-key-id": "266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3",
           "x-hive-link-timestamp": "1767225600000",
           "x-hive-link-nonce": "b15190bf6bc3d0052a10291b",
-          "x-hive-link-signature": "RPPqVMiosd3zMxmY6bqaVUnDjbBuzeHboC03ahqD-ec7-dxZFLQ45cHiZOORWTQaWJeTfZjzBlrVQdOtoRpIDw"
+          "x-hive-link-signature": "cxsecKLgNWhyrA3aAIydblbA7IJJWQjZjUJM0sZDUt_ZzFZNJ-g2I3VHnp-1q1Cm7ITqObgLyEkYKcRqHA8eBg"
         }
       },
       "expect": {
@@ -535,14 +698,14 @@
         "pathWithQuery": "/installations/self",
         "audience": "https://ops.example.test",
         "expectedServerId": "agents-1",
-        "publicKey": "MCowBQYDK2VwAyEAKrx17b+iGOJcs+tyGnNBWIAx5ebnj6DjOIraatVcCYA=",
+        "publicKey": "MCowBQYDK2VwAyEAptb7tpbQErtegFF78lAHJrx9eUGcrBqB/k0SaKG74eA=",
         "body": "",
         "headers": {
           "x-hive-link-server": "agents-1",
-          "x-hive-link-key-id": "38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc",
+          "x-hive-link-key-id": "266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3",
           "x-hive-link-timestamp": "1767225600000",
           "x-hive-link-nonce": "64f5f34aa5f9f582b68041a6",
-          "x-hive-link-signature": "f_3ST1TH4M-gzHm1rl8UM7B0cxbHNLncYyY-aps9YPV7cWMaGlFwUl747K3JC1NAXaCAfZDLJ9YNxDG13sRKAw"
+          "x-hive-link-signature": "bHr0Pc4Hjb8xnvf5vucTJVOu7tPkE3yWpiaXZMKWaOlM2mtwbE_AfrFGt36nfwLZhUzeO1w2MjHl9B5IjRryCA"
         }
       },
       "expect": {
@@ -552,26 +715,49 @@
     },
     {
       "name": "stale",
-      "description": "Signed 61 seconds before the clock",
-      "canonical": "hive.link-request.v1\nGET\n/installations/self\nhttps://ops.example.test\nagents-1\n1767225539000\n149412dfdf8d424e158383cf\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "description": "Signed 60.001 seconds before the clock",
+      "canonical": "hive.link-request.v1\nGET\n/installations/self\nhttps://ops.example.test\nagents-1\n1767225539999\n149412dfdf8d424e158383cf\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "input": {
         "method": "GET",
         "pathWithQuery": "/installations/self",
         "audience": "https://ops.example.test",
         "expectedServerId": "agents-1",
-        "publicKey": "MCowBQYDK2VwAyEAE80KN3zOFsGOqhQ6d7jqFom/mgPvBMIJjDo7jjqspeM=",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
         "body": "",
         "headers": {
           "x-hive-link-server": "agents-1",
-          "x-hive-link-key-id": "38940a8a8c79060d4c0a2afff030a7073fb0a660de7c56fa79df39ecfb3774bc",
-          "x-hive-link-timestamp": "1767225539000",
+          "x-hive-link-key-id": "266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3",
+          "x-hive-link-timestamp": "1767225539999",
           "x-hive-link-nonce": "149412dfdf8d424e158383cf",
-          "x-hive-link-signature": "5Nz9EyvrdvH6whcPff9RSbF-iHKUS3yXqStwayOPAtQI6g0cI8iQLx-e7M8GGuForHvS0712N7WWzALgoVt3AQ"
+          "x-hive-link-signature": "epMLQ9sMU1kSXqd_fGicvU-fCJirqajj33K7O5nzDC2-N1aG9ORHGZEu6fpb8aOpxfX8U_V2q_7sytqLtYdUCw"
         }
       },
       "expect": {
         "ok": false,
         "reason": "skew"
+      }
+    },
+    {
+      "name": "at-the-future-skew-limit",
+      "description": "Signed exactly 60 seconds after the clock: accepted, and its nonce is remembered until 60 seconds past its timestamp",
+      "canonical": "hive.link-request.v1\nGET\n/installations/self\nhttps://ops.example.test\nagents-1\n1767225660000\n19c4de451226d2965c83c1cb\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "input": {
+        "method": "GET",
+        "pathWithQuery": "/installations/self",
+        "audience": "https://ops.example.test",
+        "expectedServerId": "agents-1",
+        "publicKey": "MCowBQYDK2VwAyEAIU1p68/KMY4o1dtjWTKLM+rKxI8Cn5ITzGkO3szcMs0=",
+        "body": "",
+        "headers": {
+          "x-hive-link-server": "agents-1",
+          "x-hive-link-key-id": "266a95a2a3930e76579a2e52aeb148fb88ab86734ad19eb0a0576c4b39d045b3",
+          "x-hive-link-timestamp": "1767225660000",
+          "x-hive-link-nonce": "19c4de451226d2965c83c1cb",
+          "x-hive-link-signature": "NAs3zw78_Eya3QzUTIwyTII5xkfqV3twAzurcrMuOFP_2Rp7TJOcd-fJFYa4Yt5gULIAsMu-nlO7vetItWDNDQ"
+        }
+      },
+      "expect": {
+        "ok": true
       }
     }
   ]

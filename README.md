@@ -702,7 +702,7 @@ const body = createLinkJoinRequest(key.privateKey, {
   ca: agentCaPem, clientSecretHashes: { hivemem: sha256OfItsClientSecret, emberpath: sha256OfItsClientSecret },
 });
 
-// Ops: shape, then proof of possession. Spend the token, keep the record pending, show the fingerprint.
+// Ops: shape, then proof of possession over the whole request. Claim the proof's nonce, spend the token, keep the record pending, show the fingerprint.
 const joined = verifyLinkJoinRequest(json);       // { ok: true, request, keyId, tokenSha256 } | { ok: false, reason, issues }
 if (joined.ok) linkKeyFingerprint(joined.keyId);  // 'a1b2:c3d4:e5f6:0718', for the operator to compare
 
@@ -714,29 +714,42 @@ const headers = signLinkRequest(key.privateKey, {
 // Ops: read the five x-hive-link-* headers, look the key up, verify, then claim the nonce.
 const read = readLinkRequestHeaders(request.headers); // 'missing' when unsigned, 'malformed' otherwise
 const checked = verifyLinkRequest({ headers: read.value, publicKey, expectedServerId, audience: ownOrigin, method, pathWithQuery, body: rawBody });
-const fresh = checked.ok && nonces.claim(read.value.keyId, read.value.nonce); // nonces = new LinkNonceCache()
+const fresh = checked.ok && nonces.claim(read.value.keyId, read.value.nonce, read.value.timestamp); // nonces = new LinkNonceCache()
 ```
 
 - **What is signed.** A proof signs `hive.link-proof.v1`, the purpose (`join` or `rotate`), the
-  key ID, the Agent server's origin, a binding (the SHA-256 of the join token, or the server ID
-  for a rotation), a millisecond timestamp and a nonce, joined by newlines. A request signs
+  key ID, the server ID, the Agent server's origin, the SHA-256 of the request the proof travels
+  in, a millisecond timestamp and a nonce, joined by newlines. That digest is taken over the
+  canonical JSON of the request without its proof (`linkJoinRequestSha256()`,
+  `linkRequestBodySha256()`, `linkCanonicalJson()`: sorted keys, no whitespace, integers only),
+  so the token, server ID, origin, key, product list, CA and client secret hashes of a join are
+  all covered and none can be changed under a valid proof. This goes further than Magnus node
+  enrollment, whose proof covers the key, origin and token only. A request signs
   `hive.link-request.v1`, the method, `path?query`, the Ops origin, the server ID, timestamp,
-  nonce and the SHA-256 of the body. Both are accepted within 60 s of the verifier's clock
-  (`LINK_MAX_SKEW_MS`). Verification returns `{ ok: false, reason }` (`malformed`, `skew`,
+  nonce and the SHA-256 of the body. Both are accepted up to and including 60 s from the
+  verifier's clock (`LINK_MAX_SKEW_MS`). Verification returns `{ ok: false, reason }` (`malformed`, `skew`,
   `signature`, `server_mismatch`, `key_mismatch`) and never throws on untrusted input.
-- **Identifiers.** A key travels as base64 SPKI; its ID is the SHA-256 of the SPKI, in hex. A
-  server ID is an installation ID without `--` (`isServerId()`), an origin is a canonical https
+- **Identifiers.** A key travels as base64 SPKI in its one canonical spelling; its ID is the
+  SHA-256 of the SPKI, in hex. A server ID is an installation ID without `--` and without a
+  trailing `-` (`isServerId()`), so a derived name such as `<client>--<serverId>` splits one way, an origin is a canonical https
   origin (`isLinkOrigin()`: lowercase, no path, no default port), and a product's audience on a
   server is `formatLinkAudience('hivemem', 'agents-1')`, `hivemem@agents-1`.
 - **Validators.** `validateLinkJoinRequest()` and `validateLinkDocument()` return
   `{ ok, value } | { ok, issues }` like `/contracts`, hold only known fields, and never echo a
-  value. A link document (the answer of `GET /installations/self`) names the link protocol
+  value. In a join request `ca` is a PEM bundle of certificates and nothing else, every block
+  parsed (`isLinkCa()`), and `clientSecretHashes` holds exactly one SHA-256 for every product in
+  `products`: a missing hash is refused, not read as "no client". A link document (the answer of `GET /installations/self`) names the link protocol
   version, the issuer, endpoint URLs (`jwks`, `token`, `userinfo` at least), one audience per
   product, the client IDs and the registry record; a document of another link protocol, or with
   an audience for another server, is refused. `linkCertificateSha256(pem)` is the CA fingerprint
   a join token carries.
-- **Replay.** `LinkNonceCache` remembers a (key, nonce) pair for 120 s in one process and refuses
-  new pairs when full. Use a shared store when several processes verify.
+- **Replay.** `LinkNonceCache` remembers a (key, nonce) pair in one process until the request's
+  own timestamp plus the skew, the last instant it can still verify, so a pair is never
+  forgotten while it is valid (at most 120 s with the default skew). Build it with the
+  verifier's `maxSkewMs` when that is not the default. It refuses new pairs (fails closed) when
+  it is full (`maxEntries`, 100000) or when one key holds its share (`maxEntriesPerKey`, 1024),
+  so one server cannot use up the cache for the others. Use a shared store with the same rule
+  when several processes verify.
 
 `createInstallationDirectory()` lists the linked installations for Ops-side callers:
 
@@ -752,7 +765,7 @@ const servers = await directory.list({ status: 'active' });
 It reads `GET /installations` page by page (`{ data, nextCursor }`, at most `maxPages`, 20), with
 the bounded reader and no redirects. A record that is not the documented shape is a 502
 `invalid_directory_response`; an error status keeps its suite error. Conformance vectors for the
-proofs, requests, join tokens, server IDs and audiences ship in `test-vectors/link/vectors.json`.
+proofs, requests, canonical JSON, join tokens, server IDs and audiences ship in `test-vectors/link/vectors.json`.
 
 ### log
 

@@ -129,6 +129,12 @@ describe('configuration', () => {
     expect(v.issuers).toEqual([ISSUER, 'https://other.example.test']);
     expect(v.audience).toBe(AUDIENCE);
     expect(v.audiences).toEqual([AUDIENCE]);
+    // What is handed out is a frozen copy: changing it cannot widen what the verifier accepts.
+    expect(Object.isFrozen(v.audiences)).toBe(true);
+    expect(Object.isFrozen(v.issuers)).toBe(true);
+    expect(Object.isFrozen(v.nativeIssuers)).toBe(true);
+    expect(() => (v.audiences as string[]).push('other')).toThrow(TypeError);
+    expect(() => (v.issuers as string[]).push('https://evil.example.test')).toThrow(TypeError);
   });
 });
 

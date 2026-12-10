@@ -9,26 +9,30 @@
  *
  * A proof signs
  *
- *   hive.link-proof.v1 \n purpose \n keyId \n origin \n binding \n timestamp \n nonce
+ *   hive.link-proof.v1 \n purpose \n keyId \n serverId \n origin \n requestSha256 \n timestamp \n nonce
+ *
+ * where `requestSha256` is the SHA-256 of the canonical JSON of the request the proof travels
+ * in, without the proof itself: a proof holds for that one request and nothing else.
  *
  * and a request signs
  *
  *   hive.link-request.v1 \n METHOD \n path?query \n audience \n serverId \n timestamp \n nonce \n sha256(body)
  *
  * Verification never throws on untrusted input and never says more than a stable reason. Replay
- * protection is separate: claim the nonce in a `LinkNonceCache` (or a shared store) after a
- * request verifies. Uses `node:crypto`; reads no environment.
+ * protection is separate: claim the nonce and timestamp in a `LinkNonceCache` (or a shared store)
+ * after a request verifies. Uses `node:crypto`; reads no environment.
  */
 import {
   createHash, createPublicKey, generateKeyPairSync, randomBytes, sign, timingSafeEqual, verify, X509Certificate,
   type KeyObject,
 } from 'node:crypto';
 import {
-  isProductId, isServerId, LINK_HEADERS, LINK_JOIN_TOKEN_PREFIX, LINK_MAX_SKEW_MS, LINK_NONCE_TTL_MS, LINK_PROOF_PROTOCOL,
+  isProductId, isServerId, LINK_HEADERS, LINK_JOIN_TOKEN_PREFIX, LINK_MAX_SKEW_MS, LINK_PROOF_PROTOCOL,
   LINK_PROOF_PURPOSES, LINK_PROTOCOL_VERSION, LINK_REQUEST_PROTOCOL, readHeader,
   type HeaderSource, type LinkProofPurpose, type ValidationResult,
 } from '../contracts/index.js';
 import { endpointProblem } from '../oathweave/endpoint.js';
+import { isLinkCa } from './pem.js';
 
 export {
   formatLinkAudience, INSTALLATION_ID_PATTERN, INSTALLATION_KINDS, isInstallationId, isServerId, LINK_HEADERS,
@@ -40,6 +44,7 @@ export {
   createInstallationDirectory, LINKED_INSTALLATION_STATUSES,
   type InstallationDirectory, type InstallationDirectoryOptions, type LinkedInstallation, type LinkedInstallationStatus,
 } from './directory.js';
+export { isLinkCa, LINK_CA_MAX_CERTIFICATES, LINK_CA_MAX_LENGTH } from './pem.js';
 
 const SHA256_HEX = /^[a-f0-9]{64}$/;
 const NONCE = /^[A-Za-z0-9_-]{16,64}$/;
@@ -54,8 +59,6 @@ const ENDPOINT_NAME = /^[a-z][a-z0-9_-]{0,47}$/;
 
 /** Longest accepted join token. A real one is under 200 characters. */
 export const LINK_JOIN_TOKEN_MAX_LENGTH = 512;
-/** Largest CA bundle a join request carries. */
-export const LINK_CA_MAX_LENGTH = 65_536;
 /** Most products one join request names. */
 export const LINK_MAX_PRODUCTS = 32;
 /** The endpoints every link document names. It may name more. */
@@ -83,6 +86,9 @@ function sameText(a: string, b: string): boolean {
 function publicKeyFromSpki(publicKey: unknown): KeyObject {
   if (typeof publicKey !== 'string' || !SPKI_BASE64.test(publicKey)) throw new TypeError('A link public key is a base64 Ed25519 SPKI');
   const der = Buffer.from(publicKey, 'base64');
+  // One spelling only: base64 leaves unused bits in the last character, and a key ID or a signed
+  // request body must not depend on how the same key was written.
+  if (der.toString('base64') !== publicKey) throw new TypeError('A link public key must be canonical base64');
   if (!der.subarray(0, 12).equals(ED25519_SPKI_PREFIX)) throw new TypeError('A link public key must be Ed25519');
   return createPublicKey({ key: der, format: 'der', type: 'spki' });
 }
@@ -153,6 +159,36 @@ export function linkCertificateSha256(certificate: string | Uint8Array): string 
   return new X509Certificate(certificate).fingerprint256.replace(/:/g, '').toLowerCase();
 }
 
+/**
+ * Canonical JSON: object keys sorted by code unit, no whitespace, strings as `JSON.stringify`
+ * writes them. Only strings, safe integers, booleans, null, arrays and plain objects are
+ * accepted, so the same value has one text on both sides. Throws a TypeError for anything else.
+ */
+export function linkCanonicalJson(value: unknown): string {
+  if (value === null || typeof value === 'boolean' || typeof value === 'string') return JSON.stringify(value);
+  if (typeof value === 'number') {
+    if (!Number.isSafeInteger(value)) throw new TypeError('Canonical JSON holds integers only');
+    return String(value);
+  }
+  if (Array.isArray(value)) return `[${value.map(linkCanonicalJson).join(',')}]`;
+  if (typeof value === 'object' && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)) {
+    const record = value as Record<string, unknown>;
+    return `{${Object.keys(record).sort().map(key => `${JSON.stringify(key)}:${linkCanonicalJson(record[key])}`).join(',')}}`;
+  }
+  throw new TypeError('Canonical JSON holds strings, integers, booleans, null, arrays and plain objects only');
+}
+
+/**
+ * What a proof is bound to: the SHA-256 (lowercase hex) of the canonical JSON of a request body
+ * without its `proof` field. Throws a TypeError when the body is not a plain object of
+ * canonical JSON values.
+ */
+export function linkRequestBodySha256(body: Readonly<Record<string, unknown>>): string {
+  if (!isRecord(body)) throw new TypeError('A link request body is an object');
+  const { proof: _proof, ...rest } = body;
+  return sha256Hex(linkCanonicalJson(rest));
+}
+
 // ---------------------------------------------------------------------------------------
 // Proof of possession
 
@@ -160,13 +196,16 @@ export interface LinkProofInput {
   readonly purpose: LinkProofPurpose;
   /** Base64 SPKI of the key being bound; the proof is signed with its private key. */
   readonly publicKey: string;
+  /** The server the proof is made for. */
+  readonly serverId: string;
   /** The origin the Agent server reports for itself. */
   readonly origin: string;
   /**
-   * What the proof is tied to: the SHA-256 of the join token (`join`, see `linkJoinTokenSha256()`)
-   * or the server ID (`rotate`).
+   * The SHA-256 (lowercase hex) of the canonical request the proof travels in, without the proof:
+   * `linkJoinRequestSha256()` for a join, `linkRequestBodySha256()` for another body. It covers
+   * every field of the request, so none can be changed under a valid proof.
    */
-  readonly binding: string;
+  readonly requestSha256: string;
   /** Epoch milliseconds, as decimal digits. */
   readonly timestamp: string;
   readonly nonce: string;
@@ -198,8 +237,14 @@ function stamp(timestamp: unknown, nonce: unknown): void {
   if (typeof nonce !== 'string' || !NONCE.test(nonce)) throw new TypeError('Invalid link nonce');
 }
 
+/**
+ * A timestamp is accepted up to and including `maxSkewMs` from the clock. `LinkNonceCache` keeps
+ * a nonce through that same last millisecond, so no instant is both accepted and forgotten.
+ */
 function withinSkew(timestamp: string, options: LinkVerifyOptions): boolean {
-  return Math.abs((options.now ?? Date.now()) - Number(timestamp)) <= (options.maxSkewMs ?? LINK_MAX_SKEW_MS);
+  const maxSkewMs = options.maxSkewMs ?? LINK_MAX_SKEW_MS;
+  if (!(Number.isFinite(maxSkewMs) && maxSkewMs >= 0)) return false;
+  return Math.abs((options.now ?? Date.now()) - Number(timestamp)) <= maxSkewMs;
 }
 
 function signatureBytes(signature: unknown): Buffer {
@@ -210,15 +255,16 @@ function signatureBytes(signature: unknown): Buffer {
 /** The text a proof signs. Throws a TypeError when a field is not in its signed form. */
 export function linkProofPayload(input: LinkProofInput): string {
   if (!LINK_PROOF_PURPOSES.includes(input.purpose)) throw new TypeError('Invalid link proof purpose');
+  if (!isServerId(input.serverId)) throw new TypeError('Invalid link server ID');
   if (!isLinkOrigin(input.origin)) throw new TypeError('A link origin is a canonical https origin');
-  const bound = input.purpose === 'join' ? typeof input.binding === 'string' && SHA256_HEX.test(input.binding) : isServerId(input.binding);
-  if (!bound) throw new TypeError('Invalid link proof binding');
+  if (typeof input.requestSha256 !== 'string' || !SHA256_HEX.test(input.requestSha256)) throw new TypeError('Invalid link proof request digest');
   stamp(input.timestamp, input.nonce);
-  return [LINK_PROOF_PROTOCOL, input.purpose, linkKeyId(input.publicKey), input.origin, input.binding, input.timestamp, input.nonce].join('\n');
+  return [LINK_PROOF_PROTOCOL, input.purpose, linkKeyId(input.publicKey), input.serverId, input.origin, input.requestSha256, input.timestamp,
+    input.nonce].join('\n');
 }
 
-/** Proof of possession: the holder of the private key signs what it asks the Ops server to bind. */
-export function signLinkProof(privateKey: KeyObject, input: Pick<LinkProofInput, 'purpose' | 'origin' | 'binding'>, options: LinkSignOptions = {}): LinkProof {
+/** Proof of possession: the holder of the private key signs the one request it asks the Ops server to act on. */
+export function signLinkProof(privateKey: KeyObject, input: Pick<LinkProofInput, 'purpose' | 'serverId' | 'origin' | 'requestSha256'>, options: LinkSignOptions = {}): LinkProof {
   const key = signingKey(privateKey);
   const timestamp = String(Math.trunc(options.now ?? Date.now()));
   const nonce = options.nonce ?? newLinkNonce();
@@ -331,7 +377,7 @@ export interface VerifyLinkRequestInput extends LinkVerifyOptions {
 
 /**
  * Check a signed request against a key the verifier already trusts for that server. Replay
- * protection is separate: claim `headers.nonce` after this returns `ok`.
+ * protection is separate: claim `headers.nonce` with `headers.timestamp` after this returns `ok`.
  */
 export function verifyLinkRequest(input: VerifyLinkRequestInput): { readonly ok: true } | { readonly ok: false; readonly reason: LinkAuthFailure } {
   const { headers } = input;
@@ -358,34 +404,92 @@ export function verifyLinkRequest(input: VerifyLinkRequestInput): { readonly ok:
   return verify(null, Buffer.from(canonical, 'utf8'), key, signature) ? { ok: true } : { ok: false, reason: 'signature' };
 }
 
-/** In-process replay cache: a (key, nonce) pair is accepted once inside the TTL. Use a shared store when several processes verify. */
-export class LinkNonceCache {
-  private readonly seen = new Map<string, number>();
-  private lastSweep = 0;
-  private readonly ttlMs: number;
-  private readonly maxEntries: number;
+export interface LinkNonceCacheOptions {
+  /** The verifier's skew. It must be the `maxSkewMs` the requests are verified with. `LINK_MAX_SKEW_MS`. */
+  readonly maxSkewMs?: number;
+  /** Most pairs remembered at once, over all keys. 100000. */
+  readonly maxEntries?: number;
+  /** Most pairs remembered at once for one key, so one server cannot fill the cache for the others. 1024. */
+  readonly maxEntriesPerKey?: number;
+}
 
-  constructor(options: { readonly ttlMs?: number; readonly maxEntries?: number } = {}) {
-    this.ttlMs = options.ttlMs ?? LINK_NONCE_TTL_MS;
+const SWEEP_INTERVAL_MS = 10_000;
+// When the cache or one key is full, expired entries are looked for at most this often.
+const FULL_SWEEP_INTERVAL_MS = 1_000;
+
+interface NonceBucket { readonly nonces: Map<string, number>; swept: number }
+
+/**
+ * In-process replay cache: a (key, nonce) pair is accepted once for as long as its request can
+ * verify. An entry lives until the request's own timestamp plus the skew, the last instant
+ * `verifyLinkRequest()` accepts it, so a pair is never forgotten while it is still valid. Use a
+ * shared store with the same rule when several processes verify.
+ */
+export class LinkNonceCache {
+  private readonly keys = new Map<string, NonceBucket>();
+  private entries = 0;
+  private lastSweep = 0;
+  private readonly maxSkewMs: number;
+  private readonly maxEntries: number;
+  private readonly maxEntriesPerKey: number;
+
+  constructor(options: LinkNonceCacheOptions = {}) {
+    this.maxSkewMs = options.maxSkewMs ?? LINK_MAX_SKEW_MS;
     this.maxEntries = options.maxEntries ?? 100_000;
+    this.maxEntriesPerKey = options.maxEntriesPerKey ?? 1_024;
+    if (!(Number.isFinite(this.maxSkewMs) && this.maxSkewMs >= 0)) throw new RangeError('maxSkewMs must be a non-negative number');
+    if (!(Number.isInteger(this.maxEntries) && this.maxEntries >= 1)) throw new RangeError('maxEntries must be a positive integer');
+    if (!(Number.isInteger(this.maxEntriesPerKey) && this.maxEntriesPerKey >= 1)) throw new RangeError('maxEntriesPerKey must be a positive integer');
   }
 
-  /** True when this pair is new (and now remembered); false for a replay or a full cache. */
-  claim(keyId: string, nonce: string, now = Date.now()): boolean {
-    if (now - this.lastSweep > 10_000 || this.seen.size >= this.maxEntries) {
-      this.lastSweep = now;
-      for (const [id, expires] of this.seen) if (expires <= now) this.seen.delete(id);
+  private sweep(now: number): void {
+    this.lastSweep = now;
+    for (const [keyId, bucket] of this.keys) this.sweepKey(keyId, bucket, now);
+  }
+
+  private sweepKey(keyId: string, bucket: NonceBucket, now: number): void {
+    bucket.swept = now;
+    for (const [nonce, expires] of bucket.nonces) {
+      if (expires < now) { bucket.nonces.delete(nonce); this.entries--; }
     }
-    const id = `${keyId}:${nonce}`;
-    const expires = this.seen.get(id);
-    if (expires !== undefined && expires > now) return false;
-    // Fail closed: when the cache is full of live entries a new request is refused, never forgotten.
-    if (this.seen.size >= this.maxEntries) return false;
-    this.seen.set(id, now + this.ttlMs);
+    if (!bucket.nonces.size) this.keys.delete(keyId);
+  }
+
+  /**
+   * Claim the nonce of a verified request or proof, with its signed timestamp. True when the pair
+   * is new (and now remembered). False for a replay, for a timestamp outside the skew (which
+   * should not have verified), and when the cache or this key's share of it is full of live
+   * entries: a request is refused, never forgotten.
+   */
+  claim(keyId: string, nonce: string, timestamp: string | number, now = Date.now()): boolean {
+    const signedAt = typeof timestamp === 'number' ? timestamp : TIMESTAMP.test(String(timestamp)) ? Number(timestamp) : Number.NaN;
+    if (!Number.isSafeInteger(signedAt) || Math.abs(now - signedAt) > this.maxSkewMs) return false;
+    // A clock that went backwards sweeps at once instead of waiting to catch up.
+    const due = (last: number, interval: number): boolean => now - last >= interval || now < last;
+    if (due(this.lastSweep, SWEEP_INTERVAL_MS)) this.sweep(now);
+    const existing = this.keys.get(keyId);
+    const known = existing?.nonces.get(nonce);
+    if (known !== undefined && known >= now) return false;
+    if (existing && known === undefined && existing.nonces.size >= this.maxEntriesPerKey) {
+      if (due(existing.swept, FULL_SWEEP_INTERVAL_MS)) this.sweepKey(keyId, existing, now);
+      if (existing.nonces.size >= this.maxEntriesPerKey) return false;
+    }
+    if (known === undefined && this.entries >= this.maxEntries) {
+      if (due(this.lastSweep, FULL_SWEEP_INTERVAL_MS)) this.sweep(now);
+      if (this.entries >= this.maxEntries) return false;
+    }
+    // A sweep may have dropped this key's emptied bucket.
+    let bucket = this.keys.get(keyId);
+    if (!bucket) {
+      bucket = { nonces: new Map(), swept: now };
+      this.keys.set(keyId, bucket);
+    }
+    if (!bucket.nonces.has(nonce)) this.entries++;
+    bucket.nonces.set(nonce, signedAt + this.maxSkewMs);
     return true;
   }
 
-  get size(): number { return this.seen.size; }
+  get size(): number { return this.entries; }
 }
 
 // ---------------------------------------------------------------------------------------
@@ -427,7 +531,7 @@ export function isLinkJoinToken(value: unknown): value is string {
   return parseLinkJoinToken(value).ok;
 }
 
-/** The SHA-256 of a join token, lowercase hex: what the Ops server stores and what a `join` proof is bound to. */
+/** The SHA-256 of a join token, lowercase hex: what the Ops server stores and looks a join request's token up by. */
 export function linkJoinTokenSha256(token: string): string {
   if (typeof token !== 'string' || !token) throw new TypeError('A join token is required');
   return sha256Hex(token);
@@ -448,9 +552,12 @@ export interface LinkJoinRequest {
   readonly publicKey: string;
   /** IDs of the products installed on the Agent server. */
   readonly products: readonly string[];
-  /** PEM CA certificate(s) the Agent server's endpoints are signed by. */
+  /** PEM CA certificate(s) the Agent server's endpoints are signed by: certificates only (`isLinkCa()`). */
   readonly ca: string;
-  /** Per product, the SHA-256 (lowercase hex) of the client secret the Agent server made for it. */
+  /**
+   * Per product, the SHA-256 (lowercase hex) of the client secret the Agent server made for it:
+   * exactly one entry for every product in `products`, and none for any other name.
+   */
   readonly clientSecretHashes: Readonly<Record<string, string>>;
   readonly proof: LinkProof;
 }
@@ -491,15 +598,17 @@ export function validateLinkJoinRequest(value: unknown, options: LinkValidationO
   const { linkProtocol, token, serverId, origin, publicKey, products, ca, clientSecretHashes, proof } = value;
   if (linkProtocol !== LINK_PROTOCOL_VERSION) issues.push(`linkProtocol: expected ${LINK_PROTOCOL_VERSION}`);
   if (!isLinkJoinToken(token)) issues.push('token: expected a join token (hjt_...)');
-  if (!isServerId(serverId)) issues.push('serverId: expected an installation ID without "--"');
+  if (!isServerId(serverId)) issues.push('serverId: expected a server ID (no "--", no trailing "-")');
   if (!isLinkOrigin(origin)) issues.push('origin: expected a canonical https origin');
   if (!isLinkPublicKey(publicKey)) issues.push('publicKey: expected a base64 Ed25519 SPKI');
   const productList = Array.isArray(products) && products.length >= 1 && products.length <= LINK_MAX_PRODUCTS && products.every(isProductId)
     && new Set(products).size === products.length ? products as string[] : undefined;
   if (!productList) issues.push(`products: expected 1-${LINK_MAX_PRODUCTS} distinct product IDs`);
-  if (typeof ca !== 'string' || ca.length > LINK_CA_MAX_LENGTH || !ca.includes('-----BEGIN CERTIFICATE-----')) issues.push('ca: expected PEM certificates');
+  if (!isLinkCa(ca)) issues.push('ca: expected PEM certificates');
   const hashes = stringMap(clientSecretHashes, 'clientSecretHashes', name => productList === undefined || productList.includes(name),
     (_name, entry) => typeof entry === 'string' && SHA256_HEX.test(entry) ? undefined : 'expected 64 lowercase hex characters', issues);
+  // One entry per product: the Ops server never has to guess whether a missing hash was meant.
+  if (hashes && productList) for (const product of productList) if (!Object.hasOwn(hashes, product)) issues.push(`clientSecretHashes.${product}: required`);
   let cleanProof: LinkProof | undefined;
   if (!isRecord(proof)) issues.push('proof: expected an object');
   else {
@@ -520,13 +629,30 @@ export function validateLinkJoinRequest(value: unknown, options: LinkValidationO
   };
 }
 
+/**
+ * The SHA-256 a join proof is bound to: the canonical JSON of the join request without its
+ * proof. It covers the token, server ID, origin, public key, products (in the order sent), CA
+ * and client secret hashes. Unknown fields are not part of a join request and are left out.
+ */
+export function linkJoinRequestSha256(request: Omit<LinkJoinRequest, 'proof'>): string {
+  const { linkProtocol, token, serverId, origin, publicKey, products, ca, clientSecretHashes } = request;
+  return sha256Hex(linkCanonicalJson({ linkProtocol, token, serverId, origin, publicKey, products: [...products], ca, clientSecretHashes: { ...clientSecretHashes } }));
+}
+
 /** Build and sign a join request with the Agent server's link key. Throws a TypeError when a field is invalid. */
 export function createLinkJoinRequest(privateKey: KeyObject, input: Omit<LinkJoinRequest, 'linkProtocol' | 'publicKey' | 'proof'>,
   options: LinkSignOptions = {}): LinkJoinRequest {
-  const proof = signLinkProof(privateKey, { purpose: 'join', origin: input.origin, binding: linkJoinTokenSha256(input.token) }, options);
-  const result = validateLinkJoinRequest({ ...input, linkProtocol: LINK_PROTOCOL_VERSION, publicKey: linkPublicKeyOf(privateKey), proof }, { strict: true });
+  const timestamp = String(Math.trunc(options.now ?? Date.now()));
+  const nonce = options.nonce ?? newLinkNonce();
+  // Validate first (with a placeholder signature), so the proof signs exactly the validated fields.
+  const result = validateLinkJoinRequest({
+    ...input, linkProtocol: LINK_PROTOCOL_VERSION, publicKey: linkPublicKeyOf(signingKey(privateKey)), proof: { timestamp, nonce, signature: 'A'.repeat(86) },
+  }, { strict: true });
   if (!result.ok) throw new TypeError(`Invalid join request: ${result.issues.join('; ')}`);
-  return result.value;
+  const request = result.value;
+  const proof = signLinkProof(privateKey, { purpose: 'join', serverId: request.serverId, origin: request.origin, requestSha256: linkJoinRequestSha256(request) },
+    { now: Number(timestamp), nonce });
+  return { ...request, proof };
 }
 
 export type VerifiedLinkJoinRequest =
@@ -535,15 +661,19 @@ export type VerifiedLinkJoinRequest =
 
 /**
  * Validate a join request and check its proof of possession: the key in the request signed this
- * origin and this token. The caller still has to spend the token, compare its origin with its
- * own, and keep the record pending until an operator approves the key.
+ * whole request (token, server ID, origin, products, CA and client secret hashes), so no field
+ * can be changed under it. The caller still has to claim the proof's nonce, spend the token,
+ * compare its origin with its own, and keep the record pending until an operator approves the key.
  */
 export function verifyLinkJoinRequest(value: unknown, options: LinkVerifyOptions = {}): VerifiedLinkJoinRequest {
   const parsed = validateLinkJoinRequest(value);
   if (!parsed.ok) return { ok: false, reason: 'malformed', issues: parsed.issues };
   const request = parsed.value;
   const tokenSha256 = linkJoinTokenSha256(request.token);
-  const proof = verifyLinkProof({ purpose: 'join', publicKey: request.publicKey, origin: request.origin, binding: tokenSha256, ...request.proof }, options);
+  const proof = verifyLinkProof({
+    purpose: 'join', publicKey: request.publicKey, serverId: request.serverId, origin: request.origin,
+    requestSha256: linkJoinRequestSha256(request), ...request.proof,
+  }, options);
   return proof.ok ? { ok: true, request, keyId: proof.keyId, tokenSha256 } : { ok: false, reason: proof.reason, issues: [`proof: ${proof.reason}`] };
 }
 
@@ -583,7 +713,7 @@ export function validateLinkDocument(value: unknown, options: LinkValidationOpti
   if (options.strict) unknownFields(value, DOCUMENT_FIELDS, '', issues);
   const { linkProtocol, serverId, issuer, endpoints, audiences, clientIds, registry } = value;
   if (linkProtocol !== LINK_PROTOCOL_VERSION) issues.push(`linkProtocol: expected ${LINK_PROTOCOL_VERSION}`);
-  if (!isServerId(serverId)) issues.push('serverId: expected an installation ID without "--"');
+  if (!isServerId(serverId)) issues.push('serverId: expected a server ID (no "--", no trailing "-")');
   const issuerProblem = urlProblem(issuer);
   if (issuerProblem) issues.push(`issuer: ${issuerProblem}`);
   const cleanEndpoints = stringMap(endpoints, 'endpoints', name => ENDPOINT_NAME.test(name), (_name, entry) => urlProblem(entry), issues);

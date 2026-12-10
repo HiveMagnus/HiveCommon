@@ -478,10 +478,11 @@ export function createOathweaveVerifier(options: OathweaveVerifierOptions): Oath
   }
 
   return {
-    issuers,
-    nativeIssuers,
+    issuers: Object.freeze([...issuers]),
+    nativeIssuers: Object.freeze([...nativeIssuers]),
     audience,
-    audiences,
+    // A frozen copy: the list used for matching is never handed out.
+    audiences: Object.freeze([...audiences]),
     verify,
     verifyUser: token => verify(token, { accept: 'user' }) as Promise<OathweaveUserPrincipal>,
     verifyService: token => verify(token, { accept: 'service' }) as Promise<OathweaveServicePrincipal>,

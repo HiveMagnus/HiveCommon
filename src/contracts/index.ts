@@ -442,7 +442,10 @@ export const LINK_HEADERS = {
 } as const;
 /** A proof or signed request is accepted only this close to the verifier's clock. */
 export const LINK_MAX_SKEW_MS = 60_000;
-/** A nonce is remembered this long: twice the skew, so a replay inside the window is always seen. */
+/**
+ * The longest a nonce is remembered with the default skew: twice the skew. A request stamped one
+ * skew ahead of the clock stays valid, and so remembered, until one skew past its own timestamp.
+ */
 export const LINK_NONCE_TTL_MS = 120_000;
 
 /** The two installation kinds of suite v4. An installation without a kind is a v3 installation. */
@@ -452,10 +455,11 @@ export type InstallationKind = (typeof INSTALLATION_KINDS)[number];
 /** An installation ID as the Hive Registry and the installation file accept it. */
 export const INSTALLATION_ID_PATTERN = /^[a-z][a-z0-9-]{0,47}$/;
 /**
- * A server ID: an installation ID without `--`, which separates a server ID from the rest of a
- * derived name (for example the client `hivexui-agents--<serverId>`).
+ * A server ID: an installation ID without `--` and without a trailing `-`. `--` separates a
+ * server ID from the rest of a derived name (for example the client `hivexui-agents--<serverId>`),
+ * so neither part may hold it or end in a dash, or the name would split in more than one way.
  */
-export const SERVER_ID_PATTERN = /^(?!.*--)[a-z][a-z0-9-]{0,47}$/;
+export const SERVER_ID_PATTERN = /^(?!.*--)[a-z](?:[a-z0-9-]{0,46}[a-z0-9])?$/;
 
 export function isInstallationId(value: unknown): value is string {
   return typeof value === 'string' && INSTALLATION_ID_PATTERN.test(value);

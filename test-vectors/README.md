@@ -41,12 +41,13 @@ server and the Ops server, with the outcome every implementation must produce. E
 synthetic: the hosts are `example.test` names, the join token's CA fingerprint and secret are
 hashes of fixed text, and the Ed25519 signing keys were discarded after generation. Evaluate the
 proofs and requests at the fixed time in `now` (`2026-01-01T00:00:00Z`): they are accepted only
-within 60 seconds of the clock.
+up to and including 60 seconds from the clock.
 
 | Section | What it holds |
 | --- | --- |
 | `proofs` | `input` for `verifyLinkProof()`, the signed text in `payload`, and `expect` (`{ ok: true, keyId }` or `{ ok: false, reason }`) |
 | `requests` | `input` for `verifyLinkRequest()` (its `headers` are the five `x-hive-link-*` headers), the signed text in `canonical`, and `expect` |
+| `canonicalJson` | A `value`, its canonical JSON text in `canonical` and the `sha256` a proof is bound to (`linkCanonicalJson()`, `linkRequestBodySha256()`); in the join-request vector, `joinToken` names the `joinTokens` entry whose `value` goes in the `token` field, and `ca` is a placeholder, not a certificate |
 | `joinTokens` | Tokens (`value`) with `expect.ok`, and for a valid one its `origin`, `caSha256` and (first vector) `sha256` |
 | `serverIds` | `valid` and `invalid` server IDs |
 | `audiences` | `<product>@<serverId>` values with their parts, or `null` parts for a value that is not one |
