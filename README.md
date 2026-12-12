@@ -1,17 +1,24 @@
 # HiveCommon
 
-`@hivemagnus/hive-common` is the shared server kit of the Hive:Magnus suite. It gives every
-product one Oathweave token verifier, one error envelope, one way to serve health, propagate
-request IDs and trace context, read the Hive Registry, log safely and publish HiveEvents.
+HiveCommon gives TypeScript developers shared authentication, error and health checks for Hive services.
+
+```console
+$ npm list --depth=0
+└── @hivemagnus/hive-common@0.13.0
+```
+
+**Try it on its own.** Install the library in a Node.js project with `npm install @hivemagnus/hive-common`.
+
+**In Hive 4.** Services on both Ops and Agent servers use this library. It has no separate service to start.
+
+[Hive:Magnus](https://hivemagnus.com/) · [HiveCommon guide](#modules)
+
+## Package layout
 
 - ESM only, TypeScript with `.d.ts` output, strict types.
 - One runtime dependency (`jose`); `hono` is an optional peer.
 - Each module is its own subpath, so a product loads only what it uses.
 - `/contracts`, `/errors`, `/fetch`, `/feed`, `/execution`, `/retry`, `/artifact`, `/sse` and `/audit` are isomorphic, so the browser UI can use them too.
-
-```bash
-npm install @hivemagnus/hive-common
-```
 
 | Subpath | What it is | Runs in |
 | --- | --- | --- |
