@@ -1257,6 +1257,11 @@ it. See [tooling/README.md](tooling/README.md) for the commands, workflow inputs
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md). Security reports:
 [SECURITY.md](SECURITY.md).
 
+## Community
+
+Ask usage questions and share examples in [Hive Discussions](https://github.com/HiveMagnus/Hive/discussions).
+For a reproducible bug, [open an issue in HiveCommon](https://github.com/HiveMagnus/HiveCommon/issues/new/choose).
+
 ## License
 
 [Apache License 2.0](LICENSE). See [NOTICE](NOTICE).
