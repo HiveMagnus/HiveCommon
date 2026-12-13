@@ -4,7 +4,7 @@ HiveCommon gives TypeScript developers shared authentication, error and health c
 
 ```console
 $ npm list --depth=0
-└── @hivemagnus/hive-common@0.13.0
+└── @hivemagnus/hive-common@0.13.1
 ```
 
 **Try it on its own.** Install the library in a Node.js project with `npm install @hivemagnus/hive-common`.
@@ -1132,7 +1132,7 @@ errors. `readBody()` gives the bytes. Both also take a fetch `Request`.
 `X-Frame-Options: DENY` on every response; change or omit each, add more with `headers` (a
 `Content-Security-Policy`, say), and set `apply: 'after'` to override what a handler set.
 
-Requires `hono` 4.13.18 or later, the suite minimum since a recent Hono security advisory.
+The optional peer supports Hono 4 from 4.13.18 and Hono 5. Install the same major as the application.
 
 ### node-http
 
@@ -1158,7 +1158,7 @@ connection is closed. Without that, a client blocked on its write sees a reset i
 
 ## Adopting HiveCommon in a product
 
-1. **Install** `@hivemagnus/hive-common` (and `hono` ≥ 4.13.18 for Hono products).
+1. **Install** `@hivemagnus/hive-common` (and `hono` 4.13.18+ or 5.x for Hono products).
 2. **Replace the verifier copy.** Delete `oathweave.ts` / `oathweave-verifier.ts` and build the
    verifier with `createOathweaveVerifier()` from the same `OATHWEAVE_*` settings. Use
    `accept: 'service'` (or `'any'`) on routes that took the separate service verifier. Map

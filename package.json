@@ -1,6 +1,6 @@
 {
   "name": "@hivemagnus/hive-common",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "description": "Shared server kit for the Hive:Magnus suite: Oathweave token verification, error envelope, health, request context, registry client, logging, events and framework adapters",
   "keywords": [
     "hive",
@@ -146,7 +146,7 @@
     "jose": "^6.2.15"
   },
   "peerDependencies": {
-    "hono": "^4.13.18"
+    "hono": "^4.13.18 || ^5.0.0"
   },
   "peerDependenciesMeta": {
     "hono": {

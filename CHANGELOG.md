@@ -6,6 +6,13 @@ All notable changes to `@hivemagnus/hive-common` are recorded here. The format f
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-13
+
+### Changed
+
+- Allow Hono 5 as an optional peer alongside Hono 4.13.18 and later 4.x releases.
+  CI tests the middleware and the packed library with both majors.
+
 ## [0.13.0] - 2026-12-10
 
 ### Added
