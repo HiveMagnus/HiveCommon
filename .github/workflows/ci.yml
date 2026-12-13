@@ -49,3 +49,9 @@ jobs:
         run: npm run verify
       - name: Coverage
         run: npm run test:coverage
+      - name: Test the optional Hono 5 peer alongside the locked Hono 4 baseline
+        run: |
+          npm install --no-save --ignore-scripts --strict-peer-deps hono@5.0.0
+          npm run typecheck
+          npm test
+          npm run pack:check

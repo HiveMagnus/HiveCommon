@@ -1,6 +1,6 @@
 /**
  * Hono adapters: request context, Oathweave auth, the error envelope and health routes.
- * `hono` is an optional peer dependency (>= 4.13.18).
+ * `hono` is an optional peer dependency (^4.13.18 || ^5.0.0).
  *
  *   const app = new Hono<HiveEnv>();
  *   app.use(requestContext());

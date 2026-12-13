@@ -41,8 +41,9 @@ try {
   const filename = (await run('npm', ['pack', '--pack-destination', temporary, '--silent'])).trim().split('\n').at(-1);
   if (!filename || !/^hivemagnus-hive-common-[0-9][A-Za-z0-9.-]*\.tgz$/.test(filename)) throw new Error('Pack did not produce the expected tarball');
   const install = join(temporary, 'install');
-  const hono = source.devDependencies.hono;
-  await run('npm', ['install', '--prefix', install, '--omit=dev', '--no-audit', '--no-fund', '--no-save', '--ignore-scripts',
+  // Exercise the same peer as the preceding typecheck and middleware tests.
+  const hono = JSON.parse(await readFile(join(root, 'node_modules/hono/package.json'), 'utf8')).version;
+  await run('npm', ['install', '--strict-peer-deps', '--prefix', install, '--omit=dev', '--no-audit', '--no-fund', '--no-save', '--ignore-scripts',
     join(temporary, filename), `hono@${hono}`], { timeout: 5 * 60_000 });
   const packageDir = join(install, 'node_modules/@hivemagnus/hive-common');
   if (!(await realpath(packageDir)).startsWith(`${install}/`)) throw new Error('Installed package resolves outside the disposable prefix');
