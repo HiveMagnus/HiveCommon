@@ -110,6 +110,10 @@
       "types": "./dist/node-http/index.d.ts",
       "default": "./dist/node-http/index.js"
     },
+    "./sqlite": {
+      "types": "./dist/sqlite/index.d.ts",
+      "default": "./dist/sqlite/index.js"
+    },
     "./test-vectors/*": "./test-vectors/*",
     "./package.json": "./package.json"
   },
@@ -146,14 +150,19 @@
     "jose": "^6.2.15"
   },
   "peerDependencies": {
-    "hono": "^4.13.18 || ^5.0.0"
+    "hono": "^4.13.18 || ^5.0.0",
+    "@photostructure/sqlite": "^3.3.1"
   },
   "peerDependenciesMeta": {
     "hono": {
       "optional": true
+    },
+    "@photostructure/sqlite": {
+      "optional": true
     }
   },
   "devDependencies": {
+    "@photostructure/sqlite": "3.3.1",
     "@types/node": "^24.19.2",
     "@vitest/coverage-v8": "^5.1.0",
     "eslint": "10.14.0",

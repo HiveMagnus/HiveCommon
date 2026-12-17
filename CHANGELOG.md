@@ -6,6 +6,17 @@ All notable changes to `@hivemagnus/hive-common` are recorded here. The format f
 
 ## [Unreleased]
 
+### Added
+
+- `/sqlite` (new export): the SQLite storage boundary that ArdentStudio, Ardent, Emberpath and
+  Oathweave each carried a copy of. `SqliteDatabase` over the optional peer
+  `@photostructure/sqlite` refuses an embedded SQLite older than `SQLITE_MINIMUM_VERSION`
+  (3.54.1), copies the SQLite code name onto errors as `code`, opens an existing file only with
+  `fileMustExist`, and can reuse prepared statements (`statementCacheSize`) and read BLOBs as
+  Buffers (`blobsAsBuffers`). `assertPatchedSqliteVersion()` is the version check on its own and
+  `immediateTransaction()` runs a `BEGIN IMMEDIATE` write transaction on any connection with
+  `exec()`, `node:sqlite` included.
+
 ## [0.13.1] - 2026-12-13
 
 ### Changed
