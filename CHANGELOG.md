@@ -6,6 +6,8 @@ All notable changes to `@hivemagnus/hive-common` are recorded here. The format f
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-17
+
 ### Added
 
 - `/sqlite` (new export): the SQLite storage boundary that ArdentStudio, Ardent, Emberpath and
@@ -622,7 +624,9 @@ verifier and its own error, health and request-ID conventions.
   pagination and agent identity.
 - `/hono` and `/node-http` adapters for auth, request context, the error envelope and health.
 
-[Unreleased]: https://github.com/HiveMagnus/HiveCommon/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/HiveMagnus/HiveCommon/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/HiveMagnus/HiveCommon/compare/v0.13.1...v0.14.0
+[0.13.1]: https://github.com/HiveMagnus/HiveCommon/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/HiveMagnus/HiveCommon/compare/v0.12.2...v0.13.0
 [0.12.2]: https://github.com/HiveMagnus/HiveCommon/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/HiveMagnus/HiveCommon/compare/v0.12.0...v0.12.1
