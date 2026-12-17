@@ -12,10 +12,30 @@
  * - `immediateTransaction()` runs a write transaction on any connection with `exec()`,
  *   `node:sqlite` included.
  *
- * Node only.
+ * Node only. The driver loads when the first `SqliteDatabase` opens; the rest of the module
+ * works without it.
  */
+import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
-import { DatabaseSync, backup as backupDatabase, enhance, type StatementSync } from '@photostructure/sqlite';
+import type { DatabaseSync, StatementSync, enhance } from '@photostructure/sqlite';
+
+type Driver = typeof import('@photostructure/sqlite');
+let driver: Driver | undefined;
+
+/**
+ * The driver, loaded on first use, so `immediateTransaction()` and the version check work
+ * without the optional peer installed.
+ */
+function sqliteDriver(): Driver {
+  if (!driver) {
+    try {
+      driver = createRequire(import.meta.url)('@photostructure/sqlite') as Driver;
+    } catch (error) {
+      throw new Error('SqliteDatabase needs the optional peer dependency @photostructure/sqlite', { cause: error });
+    }
+  }
+  return driver;
+}
 
 /** The oldest embedded SQLite release the suite accepts. */
 export const SQLITE_MINIMUM_VERSION = '3.54.1';
@@ -145,7 +165,8 @@ export class SqliteDatabase {
       uri.searchParams.set('mode', options.readonly ? 'ro' : 'rw');
       location = uri;
     }
-    this.#database = enhance(new DatabaseSync(location, {
+    const sqlite = sqliteDriver();
+    this.#database = sqlite.enhance(new sqlite.DatabaseSync(location, {
       readOnly: options.readonly ?? false,
       timeout: options.timeout ?? 5000,
     }));
@@ -191,7 +212,7 @@ export class SqliteDatabase {
 
   /** Copy the database to `destination` with SQLite's online backup. */
   async backup(destination: string): Promise<void> {
-    await backupDatabase(this.#database, destination);
+    await sqliteDriver().backup(this.#database, destination);
   }
 
   /** The whole database as bytes. */

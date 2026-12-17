@@ -1167,9 +1167,10 @@ const one = db.prepare('SELECT * FROM items WHERE id = ?').get(id);
 immediateTransaction(db, () => db.prepare('INSERT INTO items (name) VALUES (?)').run(name));
 ```
 
-The storage boundary for products that keep their data in SQLite. It needs the optional peer
-`@photostructure/sqlite`, a native module that bundles its own SQLite, so the patched version a
-product runs does not depend on the host's Node.js release.
+The storage boundary for products that keep their data in SQLite. `SqliteDatabase` needs the
+optional peer `@photostructure/sqlite`, a native module that bundles its own SQLite, so the patched
+version a product runs does not depend on the host's Node.js release. The driver loads when the
+first connection opens: `immediateTransaction()` and the version check work without it.
 
 `new SqliteDatabase(path, options)` refuses to open when the embedded SQLite is older than
 `SQLITE_MINIMUM_VERSION` (3.54.1), the suite's patched floor; `assertPatchedSqliteVersion(version,
