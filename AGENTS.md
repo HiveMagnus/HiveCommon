@@ -42,8 +42,9 @@ notes, or real user data, in code, tests, fixtures, docs, or commit messages:
 - **No secrets in output.** Error messages are fixed or sanitised and never echo tokens, webhook
   URLs or upstream bodies. Log lines go through `redact()`. Health checks hide error text unless
   `exposeErrors` is set.
-- **Minimal dependencies.** `jose` is the only runtime dependency; `hono` is an optional peer.
-  Adding a dependency needs a reason in the pull request.
+- **Minimal dependencies.** `jose` is the only runtime dependency; `hono` and
+  `@photostructure/sqlite` are optional peers. Adding a dependency needs a reason in the pull
+  request.
 - **Additive changes.** Exports, envelope fields and HiveEvent v1 fields are public API: add,
   never rename or remove, outside a major version.
 
@@ -51,7 +52,7 @@ notes, or real user data, in code, tests, fixtures, docs, or commit messages:
 
 | Path | What it holds |
 | --- | --- |
-| `src/<subpath>/index.ts` | One directory per export: `oathweave`, `errors`, `health`, `context`, `registry`, `link`, `log`, `events`, `contracts`, `fetch`, `feed`, `execution`, `retry`, `artifact`, `sse`, `audit`, `rate-limit`, `secrets`, `hono`, `node-http` |
+| `src/<subpath>/index.ts` | One directory per export: `oathweave`, `errors`, `health`, `context`, `registry`, `link`, `log`, `events`, `contracts`, `fetch`, `feed`, `execution`, `retry`, `artifact`, `sse`, `audit`, `rate-limit`, `secrets`, `hono`, `node-http`, `sqlite` |
 | `src/oathweave/conformance.ts` | The `./oathweave/conformance` export (vector runner) |
 | `src/internal/` | Shared code that is not exported (bounded body reader, cursors and the feed query) |
 | `test/` | Vitest suites, one per module, plus `fixtures/` |

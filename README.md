@@ -4,7 +4,7 @@ HiveCommon gives TypeScript developers shared authentication, error and health c
 
 ```console
 $ npm list --depth=0
-└── @hivemagnus/hive-common@0.13.1
+└── @hivemagnus/hive-common@0.14.0
 ```
 
 **Try it on its own.** Install the library in a Node.js project with `npm install @hivemagnus/hive-common`.
@@ -16,7 +16,7 @@ $ npm list --depth=0
 ## Package layout
 
 - ESM only, TypeScript with `.d.ts` output, strict types.
-- One runtime dependency (`jose`); `hono` is an optional peer.
+- One runtime dependency (`jose`); `hono` and `@photostructure/sqlite` are optional peers.
 - Each module is its own subpath, so a product loads only what it uses.
 - `/contracts`, `/errors`, `/fetch`, `/feed`, `/execution`, `/retry`, `/artifact`, `/sse` and `/audit` are isomorphic, so the browser UI can use them too.
 
@@ -43,6 +43,7 @@ $ npm list --depth=0
 | [`/contracts`](#contracts) | Isomorphic types and validators, request IDs, `Retry-After` | Node, browser |
 | [`/hono`](#hono) | Hono middleware | Node |
 | [`/node-http`](#node-http) | `node:http` helpers | Node |
+| [`/sqlite`](#sqlite) | SQLite connection over `@photostructure/sqlite` with the suite's patched-version floor, error codes, statement reuse, `immediateTransaction()` | Node |
 
 ## Node support policy
 
@@ -1155,6 +1156,44 @@ thrown as soon as the limit is passed, so the client gets the response while it 
 sending, and the rest of the upload is discarded for up to `lingerMs` (5 s) before the
 connection is closed. Without that, a client blocked on its write sees a reset instead of the
 413. `drainRequest(req)` does the same after any refusal sent without reading the body.
+
+### sqlite
+
+```ts
+import { SqliteDatabase, immediateTransaction } from '@hivemagnus/hive-common/sqlite';
+
+const db = new SqliteDatabase(path, { statementCacheSize: 500 });
+const one = db.prepare('SELECT * FROM items WHERE id = ?').get(id);
+immediateTransaction(db, () => db.prepare('INSERT INTO items (name) VALUES (?)').run(name));
+```
+
+The storage boundary for products that keep their data in SQLite. `SqliteDatabase` needs the
+optional peer `@photostructure/sqlite`, a native module that bundles its own SQLite, so the patched
+version a product runs does not depend on the host's Node.js release. The driver loads when the
+first connection opens: `immediateTransaction()` and the version check work without it.
+
+`new SqliteDatabase(path, options)` refuses to open when the embedded SQLite is older than
+`SQLITE_MINIMUM_VERSION` (3.54.1), the suite's patched floor; `assertPatchedSqliteVersion(version,
+minimum?)` is the same check on its own. Every call puts the SQLite code name on a thrown error as
+`code` (`SQLITE_BUSY`, `SQLITE_CONSTRAINT` …), so busy/locked retries and constraint checks can
+read it. Options:
+
+- `readonly`, and `fileMustExist` to open an existing on-disk file without ever creating one.
+- `timeout`: how long a call waits on a locked database (default 5000 ms).
+- `statementCacheSize`: keep up to this many prepared statements per connection and hand the
+  same one out for the same SQL, the least recently used dropped first (default 0: prepare on
+  every call). A shared statement's `iterate()` runs on a statement of its own, so another call
+  never resets a half-read iterator.
+- `blobsAsBuffers`: return BLOB columns as Buffers instead of Uint8Arrays, for code written
+  against Buffers.
+
+Statements have `run()`, `get()`, `all()` and `iterate()`. The connection also has `exec()`,
+`pragma()`, `transaction(fn)` (BEGIN/COMMIT, ROLLBACK on a throw, savepoints when nested),
+`inTransaction`, `open`, `backup(destination)`, `serialize()` and `close()`.
+
+`immediateTransaction(db, work)` runs `work` in a `BEGIN IMMEDIATE` transaction, so the write lock
+is taken up front, and rolls back and rethrows on a throw. It takes any connection with
+`exec()`, `node:sqlite`'s `DatabaseSync` included.
 
 ## Adopting HiveCommon in a product
 
