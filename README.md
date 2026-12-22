@@ -4,7 +4,7 @@ HiveCommon gives TypeScript developers shared authentication, error and health c
 
 ```console
 $ npm list --depth=0
-└── @hivemagnus/hive-common@0.14.0
+└── @hivemagnus/hive-common@0.15.0
 ```
 
 **Try it on its own.** Install the library in a Node.js project with `npm install @hivemagnus/hive-common`.
