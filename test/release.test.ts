@@ -75,3 +75,48 @@ it.runIf(process.platform === 'linux')('requires a positive backup receipt befor
   })).rejects.toThrow('backup did not complete');
   expect(apply).not.toHaveBeenCalled();
 });
+
+it('accepts exact, minimum and bounded pre-1.0 readers and rejects ambiguous versions', () => {
+  expect(satisfies('1.2.3', '1.2.3')).toBe(true);
+  expect(satisfies('1.2.4', '1.2.3')).toBe(false);
+  expect(satisfies('1.2.3', '>=1.2.3')).toBe(true);
+  expect(satisfies('1.2.2', '>=1.2.3')).toBe(false);
+  expect(satisfies('0.2.4', '^0.2.3')).toBe(true);
+  expect(satisfies('0.0.3', '^0.0.3')).toBe(true);
+  expect(satisfies('0.0.4', '^0.0.3')).toBe(false);
+  expect(() => satisfies('1.2.3', '*')).toThrow('Unsupported compatibility range');
+  expect(() => satisfies('1.2.9007199254740992', '>=1.0.0')).toThrow('unsafe integer');
+  expect(() => satisfies('1.2.3', '^1.02.0')).toThrow('stable exact version');
+});
+
+it('refuses malformed inputs before replacing any durable state', () => {
+  const file = join(root, 'package.json');
+  expect(maintenanceActive('/admin', root, true)).toBe(false);
+  for (const invalid of [null, 4, { version: 1 }, { version: '01.1.0' }]) {
+    writeJson(file, invalid);
+    expect(() => metadata(root)).toThrow('invalid product version');
+  }
+  for (const invalid of [null, false, { checksum: 4 }, { checksum: 'a' }, { checksum: 'a', version: 1 },
+    { checksum: 'a', version: '1.0.0' }, { checksum: 'a', version: '1.0.0', readableBy: 0 }]) {
+    writeJson(file, invalid);
+    expect(() => schemaPlan(file, 'a', '1.0.0')).toThrow('Invalid storage marker');
+  }
+  const before = readFileSync(file);
+  expect(() => writeJson(file, undefined)).toThrow('JSON value');
+  expect(() => writeJson(join(file, 'nested', 'state.json'), {})).toThrow();
+  expect(readFileSync(file)).toEqual(before);
+});
+
+it.runIf(process.platform === 'linux')('refuses to run without flock and leaves the lock available after failures', async () => {
+  const lock = join(root, 'migration.lock');
+  const task = vi.fn(async () => 'done');
+  vi.stubEnv('PATH', root);
+  try {
+    await expect(withLock(lock, task)).rejects.toThrow('flock is required');
+    expect(task).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+  await expect(withLock(lock, async () => { throw new Error('apply failed'); })).rejects.toThrow('apply failed');
+  expect(await withLock(lock, task)).toBe('done');
+});
