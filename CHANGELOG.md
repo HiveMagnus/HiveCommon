@@ -6,6 +6,11 @@ All notable changes to `@hivemagnus/hive-common` are recorded here. The format f
 
 ## [Unreleased]
 
+### Added
+
+- `/release` shares the local parts of standalone migrations across Hive products. It keeps the
+  product version, schema marker, Linux lock and required backup separate from legacy upgrades.
+
 ## [0.14.0] - 2026-12-17
 
 ### Added

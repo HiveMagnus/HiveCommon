@@ -110,6 +110,10 @@
       "types": "./dist/node-http/index.d.ts",
       "default": "./dist/node-http/index.js"
     },
+    "./release": {
+      "types": "./dist/release/index.d.ts",
+      "default": "./dist/release/index.js"
+    },
     "./sqlite": {
       "types": "./dist/sqlite/index.d.ts",
       "default": "./dist/sqlite/index.js"

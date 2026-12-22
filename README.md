@@ -43,6 +43,7 @@ $ npm list --depth=0
 | [`/contracts`](#contracts) | Isomorphic types and validators, request IDs, `Retry-After` | Node, browser |
 | [`/hono`](#hono) | Hono middleware | Node |
 | [`/node-http`](#node-http) | `node:http` helpers | Node |
+| [`/release`](#release) | Local package metadata, migration locks, schema markers and the backup gate | Node |
 | [`/sqlite`](#sqlite) | SQLite connection over `@photostructure/sqlite` with the suite's patched-version floor, error codes, statement reuse, `immediateTransaction()` | Node |
 
 ## Node support policy
@@ -1156,6 +1157,34 @@ thrown as soon as the limit is passed, so the client gets the response while it 
 sending, and the rest of the upload is discarded for up to `lingerMs` (5 s) before the
 connection is closed. Without that, a client blocked on its write sees a reset instead of the
 413. `drainRequest(req)` does the same after any refusal sent without reading the body.
+
+### release
+
+```ts
+import { metadata, schemaPlan, withMigrationBackup } from '@hivemagnus/hive-common/release';
+
+const { version } = metadata(packageRoot);
+await withMigrationBackup({
+  lock: migrationLock,
+  pending: () => schemaPlan(marker, checksum, version).pending.length > 0,
+  backup: verifyAndBackUpProduct,
+  apply: migrateAndRecordSchema,
+});
+```
+
+`metadata` reads the installed package version independently of historical launcher bundles.
+`schemaPlan` is read-only. A newer incompatible format requires an explicit recovery.
+`parseVersion`, `compareVersions` and `satisfies` accept stable exact versions and a bounded range
+grammar (exact, caret, minimum and alternatives). `schemaCommit` records a product-owned checksum,
+version and reader range. `writeJson` replaces a private file atomically, and `privateDir` creates
+missing directories with mode 0700.
+
+On Linux, `withLock` uses the system's nonblocking `flock` across processes. `withMigrationBackup`
+holds that lock through the pending check, the product's approval and backup callback and the
+mutation. If no migration is pending, neither callback runs. A failed or incomplete backup blocks
+the mutation. The product owns its datastore adapters, migration history, backups and recovery.
+`maintenanceActive(path, root, managed)` honors an enrolled installation's marker while leaving
+health and coordinator status available. No launcher or service manager runs from this module.
 
 ### sqlite
 
