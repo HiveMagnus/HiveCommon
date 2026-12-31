@@ -154,8 +154,8 @@
     "jose": "^6.2.15"
   },
   "peerDependencies": {
-    "hono": "^4.13.18 || ^5.0.0",
-    "@photostructure/sqlite": "^3.3.1"
+    "@photostructure/sqlite": "^3.3.1",
+    "hono": "^4.13.18 || ^5.0.0"
   },
   "peerDependenciesMeta": {
     "hono": {
@@ -177,6 +177,6 @@
     "yaml": "2.9.1"
   },
   "overrides": {
-    "minimatch": "11.0.10"
+    "minimatch": "11.0.31"
   }
 }
